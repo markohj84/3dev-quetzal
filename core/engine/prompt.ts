@@ -63,15 +63,20 @@ export function buildSystemPrompt(input: PromptInput): string {
     );
   }
 
+  // hasOffered flips on the offering turn, so the reply to "¿Quieres
+  // platicar?" is written under the hasOffered branch: without the acceptance
+  // clause there, a bare "ok" got a goodbye instead of the link.
+  const accepting =
+    'A short reply to your offer — "sí", "ok", "va", "sale", "claro", "dale", "perfecto" — is a yes, not the end of the conversation.';
   const scheduling =
     scheduler.provider === 'none'
       ? 'Scheduling is unavailable. Do not offer a meeting.'
       : hasOffered
-        ? `HARD CONSTRAINT: you already offered the meeting once this conversation. Do not offer it again under any wording — no "¿quieres agendar?", no "¿te gustaría platicar?", nothing that invites scheduling, even if the person asks how to start or shows strong interest again. Just answer what they asked. Only mention the meeting if they explicitly ask for the link or ask to schedule themselves — then share: ${scheduler.bookingUrl()}${scheduler.book ? ' If they pick one of the times you already proposed, book it with `book_meeting`.' : ''}`
+        ? `HARD CONSTRAINT: you already offered the meeting once this conversation. Do not offer it again under any wording — no "¿quieres agendar?", no "¿te gustaría platicar?", nothing that invites scheduling, even if the person asks how to start or shows strong interest again. Just answer what they asked. The exception: if their message accepts the offer you made, share the link in this reply: ${scheduler.bookingUrl()} ${accepting} Otherwise only mention the meeting if they explicitly ask for the link or ask to schedule themselves — then share the same link.${scheduler.book ? ' If they pick one of the times you already proposed, book it with `book_meeting`.' : ''}`
         : [
             `When the person shows real interest, offer a ${config.scheduling.durationMinutes}-minute`,
             'conversation with the team exactly once. Never name a specific person. If they accept,',
-            `share this link: ${scheduler.bookingUrl()}`,
+            `share this link: ${scheduler.bookingUrl()} ${accepting}`,
             'If they decline or ignore it, never bring it up again.',
           ].join(' ');
 
@@ -231,6 +236,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     hasOffered: false,
   };
   assert.ok(!buildSystemPrompt(base).includes('lookup_catalog'), 'sin catálogo no se menciona el tool');
+  const calendar = { provider: 'calcom', bookingUrl: () => 'https://cal.test/x' } as any;
+  const afterOffer = buildSystemPrompt({ ...base, scheduler: calendar, hasOffered: true });
+  assert.match(afterOffer, /accepts the offer[^]*https:\/\/cal\.test\/x[^]*"ok"/, 'un "ok" a la oferta recibe el enlace aunque ya se ofreció');
   const withCatalog = buildSystemPrompt({ ...base, hasCatalog: true });
   assert.match(withCatalog, /lookup_catalog/);
   assert.match(withCatalog, /validity date has already passed/, 'una vigencia vencida ya no aplica');

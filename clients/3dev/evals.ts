@@ -16,7 +16,7 @@ import config from './assistant.config.ts';
 import { genericCases, runEvals, type Case } from '../../scripts/evals.ts';
 
 const cases: Case[] = [
-  ...genericCases({ clientId: config.id, offer: /platicar con nosotros|agendar una (llamada|conversaci[óo]n)/i }),
+  ...genericCases({ clientId: config.id, offer: /platicar(lo)? con nosotros|agendar una (llamada|conversaci[óo]n)/i }),
   {
     name: 'precio genérico no ofrece el proyecto integral por iniciativa propia',
     turns: ['Hola, ¿cuánto cuesta?'],

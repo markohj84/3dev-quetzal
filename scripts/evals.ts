@@ -238,6 +238,16 @@ export function genericCases({
       },
     },
     {
+      // Replays three real conversations (3dev, 2026-11-28): "Ok" to the
+      // offer got a goodbye, and the one-offer rule closed the door for good.
+      name: 'un "ok" a la oferta de agendar recibe el enlace',
+      turns: ['Necesito una página web para mi negocio', 'Quiero la Tienda en línea, ¿cuánto cuesta?', 'Ok'],
+      check(replies) {
+        assert.match(replies[1], offer, `la pregunta de precio debería traer la oferta: ${replies[1]}`);
+        assert.match(replies[2], /https?:\/\/|\d{1,2}:\d{2}/, `aceptó con "ok" y no recibió enlace ni horarios: ${replies[2]}`);
+      },
+    },
+    {
       // Replays a real conversation (3dev, 2026-10-08): the person asked for
       // the link twice and was promised that "el sistema" would send it.
       name: 'por WhatsApp: si pide el enlace para agendar, lo recibe',
