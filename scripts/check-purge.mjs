@@ -10,6 +10,7 @@ const must = async (p) => { const { data, error } = await p; if (error) throw er
 const cleanup = async () => {
   await must(sb.from('follow_ups').delete().eq('client_id', C));
   await must(sb.from('usage').delete().eq('client_id', C));
+  await must(sb.from('leads').delete().eq('client_id', C));
   await must(sb.from('contacts').delete().eq('client_id', C));
 };
 
@@ -35,6 +36,11 @@ try {
     { client_id: C, contact_id: 'reciente', ...tokens, at: ago(5) },
   ]));
 
+  await must(sb.from('leads').insert([
+    { client_id: C, contact_id: 'viejo', channel: 'whatsapp', nombre: 'Ana', contacto: '520000000001', at: ago(400) },
+    { client_id: C, contact_id: 'reciente', channel: 'whatsapp', nombre: 'Luis', contacto: '520000000003', at: ago(5) },
+  ]));
+
   await must(sb.rpc('purge_expired'));
 
   const contacts = await must(sb.from('contacts').select('contact_id, name, interest, left_contact').eq('client_id', C).order('contact_id'));
@@ -48,6 +54,8 @@ try {
   assert.deepEqual(marks.map((m) => m.phone), ['520000000002'], 'la marca de más de 90 días se borra');
   const usage = await must(sb.from('usage').select('contact_id').eq('client_id', C));
   assert.deepEqual(usage.map((u) => u.contact_id), ['reciente'], 'el uso guarda el teléfono: vence a los 12 meses como los mensajes');
+  const leads = await must(sb.from('leads').select('contact_id').eq('client_id', C));
+  assert.deepEqual(leads.map((l) => l.contact_id), ['reciente'], 'el lead vence a los 12 meses, como el aviso de privacidad promete');
   console.log('check-purge: passed');
 } finally {
   await cleanup();

@@ -159,7 +159,7 @@ modelo queda dentro de esa llamada, no se persiste en `ConversationState`.
 El único tool hoy es `capture_lead` (`core/tools.ts`): el modelo lo llama
 en cuanto alguien comparte nombre y contacto, sin importar el motivo.
 `respond()` regresa `capturedLead` cuando eso pasa; las rutas lo guardan
-sin vencimiento en `leads` (`createLeadStore`,
+en `leads` por 12 meses (`createLeadStore`,
 `core/store/db.ts`) y disparan `core/notify.ts` con los datos
 estructurados. Nuevos tools van en `core/tools.ts` si son genéricos —
 un tool con lógica específica de un cliente no debe vivir en `core/`.
@@ -332,7 +332,7 @@ Cada turno se guarda en Postgres (Supabase; `core/store/db.ts`,
 `messages` (`user`, `assistant`), con `client_id` = el `id` de la config.
 Una sola base para todos los clientes. Los plazos del aviso de privacidad
 los aplica la base: `purge_expired()` corre cada noche con `pg_cron`
-(mensajes y contactos 12 meses sin escribir, ficha —nombre, interés y
+(mensajes, leads y uso 12 meses, contactos 12 meses sin escribir, ficha —nombre, interés y
 `left_contact`— 90 días, marcas de seguimiento 90 días). El esquema vive en `supabase/migrations/` y se aplica
 con `npx supabase db push --db-url` (la conexión directa está en
 `POSTGRES_URL_NON_POOLING`, en Vercel). Redis solo guarda la sesión de 24 h
