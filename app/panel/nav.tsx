@@ -1,4 +1,5 @@
 import { Calendar, Chart, Chat, Search, UserPlus } from './icons';
+import { SearchInput } from './search-input';
 
 type Tab = 'resumen' | 'conversaciones' | 'citas' | 'leads';
 // Each module keeps its hue (tone) on its icon only: color tells you where you are, not decoration.
@@ -37,7 +38,7 @@ export function Nav({ active, days, filters, period = true, search }: {
             <form className="search" role="search" action={path} method="get">
               {Object.entries(search.keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <Search size={16} />
-              <input type="search" name="q" defaultValue={q} placeholder={search.placeholder} aria-label="Buscar" maxLength={80} />
+              <SearchInput path={path} keep={search.keep} q={q} placeholder={search.placeholder} />
             </form>
           )}
           {filters ?? (!search && <span />)}
