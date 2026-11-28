@@ -122,6 +122,24 @@ export function loginMessage(state?: string): string | null {
   }
 }
 
+const QUERY_MAX = 80;
+
+/** The search box's text, tidied; undefined when there's nothing to search for. */
+export function parseQuery(raw?: string): string | undefined {
+  const q = (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, QUERY_MAX);
+  return q || undefined;
+}
+
+/** A `%…%` pattern that matches `q` literally: someone typing "%" means the character, not "everything". */
+export function ilikePattern(q: string): string {
+  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+export function matchesQuery(q: string, ...fields: (string | null | undefined)[]): boolean {
+  const needle = q.toLocaleLowerCase('es');
+  return fields.some((f) => f?.toLocaleLowerCase('es').includes(needle));
+}
+
 // Self-check: `node app/panel/shape.ts`
 if (import.meta.url === `file://${process.argv[1]}`) {
   const TZ = 'America/Mexico_City';
@@ -194,6 +212,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(loginMessage('codigo'), 'Código incorrecto o vencido.');
   assert.equal(loginMessage('espera'), 'Espera un minuto y vuelve a intentar.');
   assert.equal(loginMessage('correo'), 'Escribe un correo válido.');
+
+  assert.equal(parseQuery(undefined), undefined);
+  assert.equal(parseQuery('   '), undefined, 'solo espacios = sin búsqueda');
+  assert.equal(parseQuery('  ana   lópez '), 'ana lópez');
+  assert.equal(parseQuery('x'.repeat(200))?.length, 80);
+  assert.equal(ilikePattern('50%_a\\b'), '%50\\%\\_a\\\\b%');
+  assert.equal(ilikePattern('a,b)'), '%a,b)%', 'comas y paréntesis pasan tal cual: van en .ilike(), no en .or()');
+  assert.ok(matchesQuery('ORTO', 'Luis', null, 'ortodoncia'));
+  assert.ok(!matchesQuery('carillas', 'Luis', undefined));
 
   console.log('shape.ts self-check passed');
 }
