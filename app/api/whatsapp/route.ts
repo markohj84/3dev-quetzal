@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { assistantFor, getAssistantOrNull, tenantByPhoneNumberId, type Assistant } from '../../assistant';
 import { createWhatsAppAdapter, failedDeliveries, ownerEchoes, toMetaRecipient, verifySignature } from '../../../core/channels/whatsapp';
 import { quotePilotFor, pilotReply, asksForStatus, boundChat } from '../../../core/channels/quote-pilot';
-import { orderSettings, newOrder, requestedQuantity, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderText, orderReceipts, markNotification } from '../../../core/channels/order-pilot';
+import { orderSettings, newOrder, requestedOrder, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderText, orderReceipts, markNotification } from '../../../core/channels/order-pilot';
 import { orderMenuStore, orderStore } from '../../../core/store/order-store';
 import type { ChannelAdapter, InboundMessage } from '../../../core/channels/types';
 import { createSessionStore, createRateLimiter, claimMessage, finishMessage, withTurn, quoteBinding } from '../../../core/store/session-store';
@@ -149,12 +149,12 @@ async function answer(
       let newestShown: string | null = null;
       let reply: string | null = null;
       if (setup && Date.now() < pilot.expiresAt * 1000) {
-        const quantity = requestedQuantity(text, setup);
+        const request = requestedOrder(text, setup);
         const selection = selectedQuantity(text, setup);
         const folio = requestedFolio(text);
         const summary = asksForStatus(text);
         const newest = asksForNewestOrder(text);
-        if ((quantity || selection !== null || folio || summary || newest) && await binding.owner() === chat) {
+        if ((request || selection !== null || folio || summary || newest) && await binding.owner() === chat) {
           const book = orderStore(config.id, pilot.digest, pilot.expiresAt);
           if (!newest) await menu.clear();
           if (newest) {
@@ -162,9 +162,9 @@ async function answer(
             const order = shown ? await book.forFolio(shown).read() : null;
             reply = order && order.recipient === inbound.contactId ? orderText(order, setup.business)
               : 'Escribe «el de» seguido de la cantidad para ver los pedidos que coinciden, o envíame el folio que quieres consultar.';
-          } else if (quantity) {
+          } else if (request) {
             if (inbound.id) {
-              const order = await newOrder(book, setup, inbound.contactId, quantity, inbound.id);
+              const order = await newOrder(book, setup, inbound.contactId, request.quantity, inbound.id, request.postalCode);
               reply = 'Solicitud registrada.\n' + orderText(order, setup.business);
             } else {
               reply = 'Vuelve a enviar el pedido para que pueda registrarlo con su folio.';

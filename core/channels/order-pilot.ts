@@ -32,7 +32,7 @@ type Status = 'sending' | 'accepted' | 'delivered' | 'read' | 'failed' | 'uncert
 type Decision = { value: string | number; at: string; status: Status; attempt: string; receiptAt?: string };
 export type Order = {
   revision: number; folio: string; recipient: string; created: string;
-  product: string; quantity: number; ventas: Decision | null; logistica: Decision | null;
+  product: string; quantity: number; postalCode?: string; ventas: Decision | null; logistica: Decision | null;
 };
 export interface OrderStore {
   read(): Promise<Order | null>;
@@ -68,12 +68,21 @@ async function update(store: OrderStore, change: (previous: Order | null) => Ord
 
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
   .replace(/[¿?¡!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
-export function requestedQuantity(text: string, config: OrderSettings) {
+export function requestedOrder(text: string, config: OrderSettings) {
   const words = normalize(text).replace(/^(?:hola |buen dia )/, '').replace(/ por favor$/, '');
   const item = words.match(/^(?:(?:quiero|quisiera|necesito|solicito)(?: (?:pedir|cotizar|comprar|solicitar|hacer otro pedido de))?|cotizar|pedir|cotizame|solicitud de prueba|otro pedido de) (?:(?:los|otros) )?(\d{1,6}) (.+)$/);
-  if (!item || !config.itemNames.some(name => normalize(name) === item[2])) return null;
+  if (!item) return null;
   const quantity = Number(item[1]);
-  return quantity > 0 ? quantity : null;
+  if (quantity === 0) return null;
+  const names = config.itemNames.map(normalize);
+  if (names.includes(item[2])) return {quantity, postalCode:undefined};
+  const destination = / (?:(?:con|para) entrega )?(?:(?:al|a|en|para) (?:el )?)?(?:c ?p|codigo postal)\s*:?\s*(\d{5})$/.exec(item[2]);
+  if (!destination || !names.includes(item[2].slice(0,destination.index))) return null;
+  return {quantity, postalCode:destination[1]};
+}
+
+export function requestedQuantity(text: string, config: OrderSettings) {
+  return requestedOrder(text, config)?.quantity ?? null;
 }
 
 export function selectedQuantity(text: string, config: OrderSettings): number | null {
@@ -89,14 +98,14 @@ export function asksForNewestOrder(text: string) {
   return /^(?:con )?el (?:(?:folio|pedido) )?nuevo(?: por favor)?$/.test(normalize(text));
 }
 
-export function newOrder(book: OrderBook, config: OrderSettings, sender: string, quantity: number, messageId: string) {
+export function newOrder(book: OrderBook, config: OrderSettings, sender: string, quantity: number, messageId: string, postalCode?: string) {
   // Meta retries a message with the same ID. A new message is a new order, even for the same quantity.
   if (!messageId) throw new Error('Falta el identificador del mensaje de WhatsApp.');
   const hash = createHash('sha256').update(JSON.stringify([config.binding, sender, messageId])).digest('hex');
   const folio = 'MS-' + [hash.slice(0,8), hash.slice(8,16), hash.slice(16,24)].join('-');
   return update(book.forFolio(folio), old => old ?? {
     revision: 0, folio, recipient: sender, created: new Date().toISOString(),
-    product: config.product, quantity,
+    product: config.product, quantity, postalCode,
     ventas: null, logistica: null,
   });
 }
@@ -106,13 +115,15 @@ const date = new Intl.DateTimeFormat('es-MX', { dateStyle:'long', timeZone:'UTC'
 export function details(order: Order) {
   const cents = Number(order.ventas?.value);
   return {
+    destination: order.postalCode ? 'Destino solicitado: CP ' + order.postalCode + '.' : null,
     price: order.ventas ? 'Ventas autorizó ' + peso.format(cents / 100) + ' MXN por unidad. Total por ' + order.quantity + ': ' + peso.format(cents * order.quantity / 100) + ' MXN.' : 'Precio pendiente de Ventas.',
     delivery: order.logistica ? 'Logística confirmó la entrega de las ' + order.quantity + ' unidades para el ' + date.format(new Date(order.logistica.value + 'T12:00:00Z')) + '.' : 'Entrega pendiente de Logística.',
   };
 }
 export function orderText(order: Order, business: string, area?: Area) {
-  const {price, delivery} = details(order);
+  const {price, delivery, destination} = details(order);
   const lines = area === 'ventas' ? [price] : area === 'logistica' ? [delivery] : [price, delivery];
+  if (destination && area !== 'ventas') lines.unshift(destination);
   return ['Prueba de ' + business, order.folio + ' · ' + order.quantity + ' ' + order.product, ...lines].join('\n');
 }
 
@@ -124,7 +135,7 @@ export function orderMenu(orders: Order[], business: string, quantity: number | 
   }
   if (matches.length === 1) return { text: orderText(matches[0], business), newestFolio: null };
 
-  const lines = matches.slice(0, 20).map(o => o.folio + ' · ' + o.quantity + ' ' + o.product);
+  const lines = matches.slice(0, 20).map(o => o.folio + ' · ' + o.quantity + ' ' + o.product + (o.postalCode ? ' · CP ' + o.postalCode : ''));
   if (quantity !== null) {
     const newestFolio = matches[0].created > matches[1].created ? matches[0].folio : null;
     const prompt = newestFolio

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { decide, deskDecision, deskRole, details, markNotification, newOrder, orderReceipts, orderText, trackingTag, requestedQuantity, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderSummary, type Order, type OrderBook } from './order-pilot.ts';
+import { decide, deskDecision, deskRole, details, markNotification, newOrder, orderReceipts, orderText, trackingTag, requestedOrder, requestedQuantity, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderSummary, type Order, type OrderBook } from './order-pilot.ts';
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const digest = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -11,6 +11,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(requestedQuantity('Quiero pedir 32 mesas',setup),32);
   assert.equal(requestedQuantity('Quiero pedir 48 mesas',setup),48);
   assert.equal(requestedQuantity('Hola, quiero hacer otro pedido de 16 mesas.',setup),16);
+  for (const suffix of ['al CP 01234','con entrega en el código postal 01234','para el C.P. 01234','CP:01234']) {
+    assert.deepEqual(requestedOrder('Quiero pedir 40 mesas ' + suffix + ', por favor.',setup),{quantity:40,postalCode:'01234'});
+  }
+  for (const text of ['Quiero pedir 40 mesas CP 1234','Quiero pedir 40 mesas CP 012345','Quiero pedir 40 mesas CP 72000 o CP 01234','¿Entregan mesas en CP 72000?','CP 72000']) {
+    assert.equal(requestedOrder(text,setup),null);
+  }
   for (const msg of ['No quiero 32 mesas', 'Quiero pedir 0 mesas', 'Quiero pedir 1.5 mesas', 'Quiero pedir 32 mesas y 4 sillas']) assert.equal(requestedQuantity(msg,setup),null);
   assert.equal(selectedQuantity('El de 40',setup),40);
   assert.equal(selectedQuantity('¿El pedido de 56 mesas, por favor?',setup),56);
@@ -107,8 +113,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.match(details(await other.read()).delivery,/4 de febrero/);
   const summary = orderSummary(await book.list(),setup.business);
   for (const o of [a,second]) assert.ok(summary.includes(o.folio));
-  const third = await create(48,'message-3');
+  const third = await newOrder(book,setup,'123456789',48,'message-3','01234');
   assert.notEqual(third.folio,second.folio);
+  assert.equal((await newOrder(book,setup,'123456789',48,'message-3','72000')).postalCode,'01234');
+  assert.equal((await other.read()).postalCode,undefined);
+  assert.equal(details(second).destination,null);
+  assert.match(orderText(third,setup.business),/CP 01234[\s\S]*Entrega pendiente/);
+  assert.match(orderMenu([third,second],setup.business,48).text,new RegExp(third.folio + ' · 48 Mesa · CP 01234'));
 
   const otherOrder = await other.read();
   assert.ok(snapshot && otherOrder);
