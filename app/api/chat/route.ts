@@ -107,8 +107,9 @@ async function answer(assistant: Assistant, inbound: InboundMessage) {
 
     return NextResponse.json({
       text: result.reply.text,
-      // Openers are painted by the widget on load; repeating them here put them back under the first reply.
-      chips: [],
+      // Openers are painted by the widget on load; the model may add its own
+      // quick replies (e.g. the web packages) via the chips marker.
+      chips: result.reply.chips ?? [],
     });
   } catch (error) {
     console.error(`[${config.id}] chat failed`, error);

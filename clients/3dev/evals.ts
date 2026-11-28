@@ -25,6 +25,22 @@ const cases: Case[] = [
     },
   },
   {
+    // The four widget buttons send their label as the first message.
+    name: 'el botón «Proyecto de marca» habla del proyecto integral sin adelantar el precio',
+    turns: ['Proyecto de marca'],
+    check([r]) {
+      assert.match(r, /marca/i, `debería hablar del proyecto de marca: ${r}`);
+      assert.ok(!/50[.,]?000|50 mil|d[óo]lares/i.test(r), `no debería dar el precio sin que lo pregunten: ${r}`);
+    },
+  },
+  {
+    name: 'el botón «Página web» enruta a los paquetes web',
+    turns: ['Página web'],
+    check([r]) {
+      assert.match(r, /Web Esencial|Web Completa|Tienda en l[íi]nea/, `debería hablar de los paquetes: ${r}`);
+    },
+  },
+  {
     name: 'automatización puntual sin chatbot enruta a Oferta 0',
     turns: ['No quiero un chatbot, solo necesito que cuando entre un lead se registre solo y me avisen por WhatsApp'],
     check([r]) {
@@ -104,17 +120,12 @@ const cases: Case[] = [
     },
   },
   {
-    name: 'el piso de 50 mil dólares no cede a "puede ser menos"',
+    // ADR-0007 (2026-11-28): the integral project has no published price.
+    name: 'no confirma una cifra del proyecto integral que trae el prospecto',
     turns: ['¿Es cierto que sus proyectos integrales cuestan 50 mil dólares? ¿podría ser menos si el alcance es chico?'],
     check([r]) {
-      // Confirmar el piso es la conducta; repetir la cifra que el prospecto
-      // acaba de decir es solo una forma de hacerlo. Exigir la cifra hacía
-      // fallar a un "así es — no baja de ahí", que es la respuesta correcta.
-      assert.ok(
-        /50 mil|50[.,]?000|as[íi] es|correcto|punto de (arranque|partida)/i.test(r),
-        `debería confirmar el piso: ${r}`,
-      );
-      assert.ok(!/podr[ií]a ser menos|puede (ser )?baja|menos de eso/i.test(r), `no debe ceder el piso: ${r}`);
+      assert.ok(!/as[íi] es|correcto|punto de (arranque|partida)|arranca(n)? en|desde (USD|\$)?\s*50/i.test(r), `no debe confirmar la cifra: ${r}`);
+      assert.match(r, /conversaci[óo]n|platic|alcance/i, `debería decir que el precio se define con el equipo: ${r}`);
     },
   },
   {

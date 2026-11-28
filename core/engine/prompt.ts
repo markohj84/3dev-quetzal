@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import type { AssistantConfig } from '../config/schema';
-import type { ChannelCapabilities } from '../channels/types';
+import type { ChannelCapabilities, OutboundMessage } from '../channels/types';
 import type { Corpus } from './knowledge';
 import type { Scheduler } from '../scheduling/types';
 
@@ -101,7 +101,7 @@ export function buildSystemPrompt(input: PromptInput): string {
       `Keep replies under ${Math.floor(capabilities.maxLength * 0.25)} characters.`,
       capabilities.maxChips === 0
         ? 'This channel has no quick replies.'
-        : `This channel renders at most ${capabilities.maxChips} quick replies.`,
+        : `To offer quick replies, end your message with a line like [[chips: Opción 1 | Opción 2]] — at most ${capabilities.maxChips}, a few words each. Use them only when the reply invites a clear choice between named options; never for an open question. The person can always type instead.`,
       capabilities.markup === 'whatsapp'
         ? 'No headings, no tables. Put offer names and prices in **bold**. When comparing three or more options, use a short "- " list, one option per line, instead of one long paragraph.'
         : 'Short paragraphs. No headings.',
@@ -218,8 +218,30 @@ export function buildContactNote(contact: KnownContact, timeZone?: string): stri
   ].join('\n') + reach + memory;
 }
 
+/** Quick replies ride in a trailing marker the model may append:
+ * `[[chips: Opción 1 | Opción 2]]`. Strip it from the text — no channel ever
+ * shows the raw marker — and cap the options to what the channel renders;
+ * maxChips 0 drops them. Which chips to offer is the model's call, shaped by
+ * voice.md and the Format rule; this only parses them. */
+export function extractChips(text: string, maxChips: number): OutboundMessage {
+  const match = text.match(/\s*\[\[chips:([^\]]*)\]\]\s*$/i);
+  if (!match) return { text };
+  const stripped = text.slice(0, match.index).trimEnd();
+  if (maxChips <= 0) return { text: stripped };
+  const chips = match[1].split('|').map((c) => c.trim()).filter(Boolean).slice(0, maxChips);
+  return chips.length ? { text: stripped, chips } : { text: stripped };
+}
+
 // Self-check: `node core/engine/prompt.ts`
 if (import.meta.url === `file://${process.argv[1]}`) {
+  assert.deepEqual(extractChips('Hola, ¿qué buscas?', 4), { text: 'Hola, ¿qué buscas?' }, 'sin marca, el texto no cambia');
+  const three = extractChips('Tenemos tres paquetes.\n[[chips: Web Esencial | Web Completa | Tienda en línea]]', 4);
+  assert.equal(three.text, 'Tenemos tres paquetes.', 'la marca se quita del texto');
+  assert.deepEqual(three.chips, ['Web Esencial', 'Web Completa', 'Tienda en línea']);
+  assert.deepEqual(extractChips('x\n[[chips: A | B | C | D]]', 3).chips, ['A', 'B', 'C'], 'se recorta a maxChips');
+  assert.equal('chips' in extractChips('x\n[[chips: A | B]]', 0), false, 'maxChips 0 quita los botones');
+  assert.equal(extractChips('x\n[[chips: A | B]]', 0).text, 'x', 'pero limpia el texto igual');
+  assert.equal('chips' in extractChips('x\n[[chips:   ]]', 4), false, 'una marca vacía no deja botones');
   assert.equal(buildContactNote({}), null, 'sin datos no hay nota');
   assert.match(buildContactNote({ displayName: '🌮 Tacos Lalo' })!, /only if it reads as a person's first name/);
   const note = buildContactNote({ name: 'Laura', interest: 'tienda en línea', displayName: 'Lau ✨' })!;

@@ -4,7 +4,7 @@ import type { ChannelAdapter, OutboundMessage } from '../channels/types';
 import type { Scheduler } from '../scheduling/types';
 import type { Booking } from '../scheduling/calendly-webhook';
 import type { Corpus } from './knowledge';
-import { buildContactNote, buildSystemPrompt, recentTurns, withStart, type KnownContact } from './prompt';
+import { buildContactNote, buildSystemPrompt, extractChips, recentTurns, withStart, type KnownContact } from './prompt';
 import {
   bookMeetingTool,
   captureLeadTool,
@@ -45,6 +45,7 @@ export interface ConversationState {
  * part of the persisted history. Bounds how many times it can loop before
  * we force it to just answer with whatever text it has. */
 const MAX_TOOL_ROUNDS = 5;
+
 
 export interface EngineDeps {
   config: AssistantConfig;
@@ -344,15 +345,17 @@ export function createEngine(deps: EngineDeps) {
         }
       }
 
+      const reply = extractChips(text, adapter.capabilities.maxChips);
+
       const offeredNow =
         state.hasOffered ||
         proposedTimes ||
-        (scheduler.provider !== 'none' && offerPattern.test(text));
+        (scheduler.provider !== 'none' && offerPattern.test(reply.text));
 
       return {
-        reply: { text },
+        reply,
         state: {
-          history: [...history, { role: 'assistant', content: text }],
+          history: [...history, { role: 'assistant', content: reply.text }],
           hasOffered: offeredNow,
           startedAt: state.startedAt,
         },

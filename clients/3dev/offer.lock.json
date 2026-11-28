@@ -1,8 +1,8 @@
 {
   "$comment": "Catálogo canónico de la oferta de 3dev. Fuente de verdad de precios y nombres. Cambiar aquí primero, luego seguir docs/strategy/propagacion.md. Lo valida `npm run check:strategy` en este repo y `npm run check:offer` en 3dev-quetzal (contra su copia clients/3dev/offer.lock.json).",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "canonicalUrl": "https://raw.githubusercontent.com/markohj84/3dev/main/docs/strategy/oferta.json",
-  "updated": "2026-10-30",
+  "updated": "2026-11-28",
   "strategy": "docs/strategy/estrategia-marca-v2.md",
   "lines": [
     {
@@ -116,10 +116,10 @@
     {
       "id": "estudio",
       "name": "Estudio integrado",
-      "status": "reactiva",
+      "status": "activa",
       "currency": "USD",
       "items": [
-        { "id": "integrado", "name": "Proyecto integrado Brand · Product · AI", "from": 50000, "summary": "Marca, producto e IA diseñados juntos; se menciona sólo si el prospecto lo pide", "delivery": "8 a 16 semanas" }
+        { "id": "integrado", "name": "Proyecto integrado Brand · Product · AI", "from": null, "summary": "Marca, producto e IA diseñados juntos; sin precio publicado, el alcance y el precio se definen en la primera conversación", "delivery": "8 a 16 semanas" }
       ]
     }
   ]

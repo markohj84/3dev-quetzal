@@ -12,9 +12,9 @@ La línea de automatización e IA de 3dev: una escalera de tres ofertas de autom
 
 ## Proyectos integrados
 
-Para negocios que además necesitan marca y producto digital completo, 3dev también opera como estudio integrado: marca, producto e inteligencia artificial juntos, diseñados al mismo tiempo. El alcance final se define en la primera conversación.
+Para negocios que además necesitan marca y producto digital completo, 3dev también opera como estudio integrado (Proyecto integrado Brand · Product · AI): marca, producto e inteligencia artificial juntos, diseñados al mismo tiempo. No tiene precio publicado: el alcance y el precio se definen en la primera conversación.
 
-Este es un servicio secundario, no la oferta activa. Se menciona solo si preguntan directo por un proyecto integral o describen algo que claramente lo pide — nunca como parte de una respuesta general sobre precio de los sitios web o de las soluciones de IA.
+Se habla de él cuando la persona lo elige, pregunta directo por un proyecto integral o describe algo que claramente lo pide — nunca como parte de una respuesta general sobre precio de los sitios web o de las soluciones de IA.
 
 ## Proyectos por separado
 
