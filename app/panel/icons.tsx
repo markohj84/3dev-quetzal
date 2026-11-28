@@ -24,6 +24,7 @@ export const Video = ({ size = 16 }: P) => svg(size, <><rect x="3" y="6" width="
 export const External = ({ size = 16 }: P) => svg(size, <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></>);
 export const Mail = ({ size = 18 }: P) => svg(size, <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></>);
 export const Inbox = ({ size = 28 }: P) => svg(size, <><path d="M4 13h4l1.5 3h5L16 13h4" /><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z" /></>);
+export const Search = ({ size = 16 }: P) => svg(size, <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>);
 
 export function Avatar({ name, channel, size = 'md', attention }: { name: string; channel: string; size?: 'md' | 'lg'; attention?: boolean }) {
   const letters = initials(name);

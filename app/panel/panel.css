@@ -71,6 +71,14 @@ html:has(.panel), body:has(.panel) { background: #eef2ef; margin: 0; }
 .panel .period a, .panel .segmented a { padding: 5px 12px; border-radius: var(--r-sm); color: var(--ink-2); font-weight: 500; transition: background .2s, color .2s; }
 .panel .period a:hover, .panel .segmented a:hover { color: var(--ink); }
 .panel .period a[aria-current='true'], .panel .segmented a[aria-current='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 32, 27, .12); }
+.panel .period.is-muted { opacity: .55; }
+.panel form.search { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-width: 360px; color: var(--muted); }
+.panel form.search svg { position: absolute; left: 11px; pointer-events: none; }
+.panel form.search input { width: 100%; min-height: 36px; padding: 7px 12px 7px 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.panel form.search input::placeholder { color: var(--muted); }
+.panel form.search input:focus-visible { border-color: var(--brand); }
+.panel .results-for { margin: -6px 0 14px; color: var(--muted); font-size: 13px; }
+.panel .results-for a, .panel .empty a { color: var(--brand-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ── Buttons: primary (solid brand) › secondary (outline) › tone variants ── */
 .panel .btn {
@@ -342,6 +350,8 @@ html:has(.panel), body:has(.panel) { background: #eef2ef; margin: 0; }
 .panel .auth-foot { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
 
 @media (max-width: 560px) {
+  .panel form.search { flex-basis: 100%; max-width: none; }
+  .panel form.search input { min-height: 44px; font-size: 16px; }
   .panel { padding: 16px 12px 24px; }
   .panel a.convo { gap: 10px; padding: 12px 8px 12px 12px; }
   .panel .avatar { width: 38px; height: 38px; font-size: 13px; }

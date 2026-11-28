@@ -1,23 +1,24 @@
 import { getAssistantOr404 } from '../../../assistant';
 import { createPanelClient } from '../../supabase';
 import { loadConversations, periodOf } from '../../data';
-import { formatWhen, parseDays } from '../../shape';
+import { formatWhen, parseDays, parseQuery } from '../../shape';
 import { Nav } from '../../nav';
 import { Avatar, Calendar, Chat, ChevronLeft, ChevronRight, Globe, Inbox, Person, UserPlus } from '../../icons';
 
-type Search = Promise<{ dias?: string; canal?: string; pagina?: string }>;
+type Search = Promise<{ dias?: string; canal?: string; pagina?: string; q?: string }>;
 
 export default async function ConversacionesPage({ searchParams }: { searchParams: Search }) {
   const q = await searchParams;
   const days = parseDays(q.dias);
   const channel = q.canal === 'whatsapp' || q.canal === 'web' ? q.canal : undefined;
   const page = Math.max(1, Number(q.pagina) || 1);
+  const query = parseQuery(q.q);
   const { config } = await getAssistantOr404();
-  const { rows, hasMore, taken } = await loadConversations(await createPanelClient(), periodOf(days), channel, page);
+  const { rows, hasMore, taken, truncated } = await loadConversations(await createPanelClient(), periodOf(days), channel, page, query);
   const tz = config.scheduling.timeZone ?? 'UTC';
   const now = new Date();
   const link = (extra: Record<string, string | number | undefined>) => {
-    const p = new URLSearchParams({ dias: String(days), ...(channel ? { canal: channel } : {}) });
+    const p = new URLSearchParams({ dias: String(days), ...(channel ? { canal: channel } : {}), ...(query ? { q: query } : {}) });
     for (const [k, v] of Object.entries(extra)) v === undefined ? p.delete(k) : p.set(k, String(v));
     return `/panel/conversaciones?${p}`;
   };
@@ -30,7 +31,11 @@ export default async function ConversacionesPage({ searchParams }: { searchParam
   );
   return (
     <>
-      <Nav active="conversaciones" days={days} filters={filters} />
+      <Nav
+        active="conversaciones" days={days} filters={filters}
+        search={{ q: query, placeholder: 'Buscar por nombre, número o mensaje', keep: { dias: String(days), ...(channel ? { canal: channel } : {}) } }}
+      />
+      {truncated && <p className="results-for">Se muestran las 100 más recientes; afina la búsqueda.</p>}
       {rows.length ? (
         <ul className="list cards">
           {rows.map((r) => (
@@ -58,8 +63,17 @@ export default async function ConversacionesPage({ searchParams }: { searchParam
       ) : (
         <div className="empty">
           <Inbox />
-          <b>Sin conversaciones en este periodo</b>
-          <span>Prueba con un periodo más largo o con otro canal.</span>
+          {query ? (
+            <>
+              <b>Sin resultados para «{query}»</b>
+              <span>Prueba con otra palabra o un número. <a href={`/panel/conversaciones?dias=${days}`}>Limpiar búsqueda</a></span>
+            </>
+          ) : (
+            <>
+              <b>Sin conversaciones en este periodo</b>
+              <span>Prueba con un periodo más largo o con otro canal.</span>
+            </>
+          )}
         </div>
       )}
       <div className="pager">

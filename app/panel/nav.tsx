@@ -1,4 +1,4 @@
-import { Calendar, Chart, Chat, UserPlus } from './icons';
+import { Calendar, Chart, Chat, Search, UserPlus } from './icons';
 
 type Tab = 'resumen' | 'conversaciones' | 'citas' | 'leads';
 // Each module keeps its hue (tone) on its icon only: color tells you where you are, not decoration.
@@ -9,9 +9,19 @@ const TABS: [Tab, string, string, React.ReactNode, string][] = [
   ['leads', 'Leads', '/panel/leads', <UserPlus key="i" />, 'lead'],
 ];
 
+export interface SearchBox {
+  q?: string;
+  placeholder: string;
+  /** Query params the GET form must carry so a search keeps the current filters. */
+  keep: Record<string, string>;
+}
+
 /** `filters` sits left of the period picker; `period: false` for a page that isn't a look back (upcoming bookings). */
-export function Nav({ active, days, filters, period = true }: { active: Tab; days: 7 | 30 | 90; filters?: React.ReactNode; period?: boolean }) {
+export function Nav({ active, days, filters, period = true, search }: {
+  active: Tab; days: 7 | 30 | 90; filters?: React.ReactNode; period?: boolean; search?: SearchBox;
+}) {
   const path = TABS.find(([id]) => id === active)![2];
+  const q = search?.q;
   return (
     <>
       <nav className="tabs">
@@ -21,17 +31,27 @@ export function Nav({ active, days, filters, period = true }: { active: Tab; day
           </a>
         ))}
       </nav>
-      {(period || filters) && (
+      {(period || filters || search) && (
         <div className="toolbar">
-          {filters ?? <span />}
+          {search && (
+            <form className="search" role="search" action={path} method="get">
+              {Object.entries(search.keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+              <Search size={16} />
+              <input type="search" name="q" defaultValue={q} placeholder={search.placeholder} aria-label="Buscar" maxLength={80} />
+            </form>
+          )}
+          {filters ?? (!search && <span />)}
           {period && (
-            <div className="period" aria-label="Periodo">
+            <div className={`period${q ? ' is-muted' : ''}`} aria-label="Periodo">
               {[7, 30, 90].map((d) => (
-                <a key={d} href={`${path}?dias=${d}`} aria-current={d === days ? 'true' : undefined}>{d} días</a>
+                <a key={d} href={`${path}?${new URLSearchParams({ dias: String(d), ...(q ? { q } : {}) })}`} aria-current={d === days ? 'true' : undefined}>{d} días</a>
               ))}
             </div>
           )}
         </div>
+      )}
+      {q && (
+        <p className="results-for">Resultados para «{q}» en los últimos 12 meses · <a href={`${path}?dias=${days}`}>Limpiar búsqueda</a></p>
       )}
     </>
   );
