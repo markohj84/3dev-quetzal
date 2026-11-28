@@ -130,9 +130,29 @@ export function parseQuery(raw?: string): string | undefined {
   return q || undefined;
 }
 
-/** A `%…%` pattern that matches `q` literally: someone typing "%" means the character, not "everything". */
-export function ilikePattern(q: string): string {
-  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+/**
+ * A regex that matches `q` literally, for PostgREST's `imatch` (Postgres `~*`).
+ * Not `ilike`: PostgREST rewrites every `*` in a like pattern to `%` and has no
+ * escape for it, so a search for "*" would list everything.
+ */
+export function literalRegex(q: string): string {
+  return q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * A PostgREST `in` list with every value quoted and escaped. supabase-js only
+ * quotes values with `,()` and never escapes `"` or `\`, and web contact ids
+ * are whatever the widget sent.
+ */
+export function postgrestIn(values: string[]): string {
+  return `(${values.map((v) => `"${v.replace(/[\\"]/g, (c) => `\\${c}`)}"`).join(',')})`;
+}
+
+/** The digits of a phone typed with spaces, dashes or a +: ids keep only digits. Undefined when `q` isn't one. */
+export function phoneDigits(q: string): string | undefined {
+  if (!/^[\d\s()+.-]+$/.test(q)) return undefined;
+  const digits = q.replace(/\D/g, '');
+  return digits.length >= 4 && digits !== q ? digits : undefined;
 }
 
 export function matchesQuery(q: string, ...fields: (string | null | undefined)[]): boolean {
@@ -217,8 +237,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(parseQuery('   '), undefined, 'solo espacios = sin búsqueda');
   assert.equal(parseQuery('  ana   lópez '), 'ana lópez');
   assert.equal(parseQuery('x'.repeat(200))?.length, 80);
-  assert.equal(ilikePattern('50%_a\\b'), '%50\\%\\_a\\\\b%');
-  assert.equal(ilikePattern('a,b)'), '%a,b)%', 'comas y paréntesis pasan tal cual: van en .ilike(), no en .or()');
+  assert.equal(literalRegex('50%_a*b'), '50%_a\\*b', '% y _ no son comodines en una regex; * sí, se escapa');
+  assert.equal(literalRegex('a.b(c)[d]|e^$+?{}\\'), 'a\\.b\\(c\\)\\[d\\]\\|e\\^\\$\\+\\?\\{\\}\\\\');
+  assert.ok(new RegExp(literalRegex('a,b) *')).test('xa,b) *y'), 'el patrón coincide con el texto tal cual');
+  assert.ok(!new RegExp(literalRegex('*')).test('cualquier cosa'), 'un * solo no coincide con todo');
+  assert.equal(postgrestIn(['a', '"x', 'b\\c', 'd,e']), '("a","\\"x","b\\\\c","d,e")', 'cada id entre comillas y escapado: lo escribe el público');
+  assert.equal(phoneDigits('222 555-0101'), '2225550101');
+  assert.equal(phoneDigits('+52 (222) 555 0101'), '522225550101');
+  assert.equal(phoneDigits('2225550101'), undefined, 'ya son solo dígitos: la búsqueda normal lo cubre');
+  assert.equal(phoneDigits('12 3'), undefined, 'menos de 4 dígitos no es un número');
+  assert.equal(phoneDigits('ana 22'), undefined);
   assert.ok(matchesQuery('ORTO', 'Luis', null, 'ortodoncia'));
   assert.ok(!matchesQuery('carillas', 'Luis', undefined));
 

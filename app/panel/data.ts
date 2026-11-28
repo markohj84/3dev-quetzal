@@ -3,7 +3,7 @@ import { getAssistantOr404 } from '../assistant';
 import { selectAll } from '../../core/store/db';
 import { metaPhone } from '../../core/followup';
 import { isTaken, type Handoff } from '../../core/handoff';
-import { contactPhone, ilikePattern, matchesQuery, summarizeConversations, type ContactLite, type LeadLite, type MessageLite } from './shape';
+import { contactPhone, literalRegex, matchesQuery, phoneDigits, postgrestIn, summarizeConversations, type ContactLite, type LeadLite, type MessageLite } from './shape';
 import type { UpcomingBooking } from '../../core/scheduling/types';
 
 const PAGE_SIZE = 50;
@@ -80,45 +80,62 @@ export async function loadSummary(sb: SupabaseClient, period: Period) {
   };
 }
 
-/** Above this a `.in()` of ids gets close to PostgREST's URL limit; the page says to narrow the search. */
+/** Above this the search page says to narrow it: it's a list to scan, not a report. */
 const SEARCH_LIMIT = 100;
+/** Message rows read per search; hitting it means older matches may be missing. */
+const MESSAGE_SCAN = 1000;
+/** Ids per `in` filter: a web id can be 100 characters that URL-encode three times over. */
+const IN_CHUNK = 25;
 const YEAR = 365 * 864e5;
 
 /**
- * Who matches the search, most recent message first. One `.ilike()` per field,
+ * Who matches the search, most recent message first. One filter per field,
  * never an `.or()` built from the text: a comma or a parenthesis in the search
  * would rewrite the filter.
  */
 async function matchingContactIds(sb: SupabaseClient, clientId: string, q: string): Promise<{ ids: string[]; truncated: boolean }> {
-  const pattern = ilikePattern(q);
-  const ids = async (table: string, column: string, recentFirst = false) => {
-    let query = sb.from(table).select('contact_id').eq('client_id', clientId).not('contact_id', 'like', EVAL).ilike(column, pattern);
-    if (recentFirst) query = query.order('at', { ascending: false }).limit(1000);
+  const ids = async (table: string, column: string, pattern: string, recentFirst = false) => {
+    let query = sb.from(table).select('contact_id').eq('client_id', clientId).not('contact_id', 'like', EVAL).filter(column, 'imatch', pattern);
+    if (recentFirst) query = query.order('at', { ascending: false }).limit(MESSAGE_SCAN);
     const { data, error } = await query;
     if (error) throw error;
     return (data as { contact_id: string }[]).map((r) => r.contact_id);
   };
-  const found = new Set((await Promise.all([
-    ids('messages', 'content', true),
-    ids('contacts', 'name'),
-    ids('contacts', 'contact_id'),
-    ids('leads', 'nombre'),
-    ids('leads', 'contacto'),
-  ])).flat());
-  return { ids: [...found].slice(0, SEARCH_LIMIT), truncated: found.size > SEARCH_LIMIT };
+  const pattern = literalRegex(q);
+  const digits = phoneDigits(q);
+  const [messageIds, ...rest] = await Promise.all([
+    ids('messages', 'content', pattern, true),
+    ids('contacts', 'name', pattern),
+    ids('contacts', 'contact_id', pattern),
+    ids('leads', 'nombre', pattern),
+    ids('leads', 'contacto', pattern),
+    digits ? ids('contacts', 'contact_id', literalRegex(digits)) : Promise.resolve([]),
+  ]);
+  const found = new Set([...messageIds, ...rest.flat()]);
+  return { ids: [...found].slice(0, SEARCH_LIMIT), truncated: found.size > SEARCH_LIMIT || messageIds.length === MESSAGE_SCAN };
+}
+
+async function inChunks<T>(ids: string[], load: (list: string) => Promise<T[]>): Promise<T[]> {
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(load(postgrestIn(ids.slice(i, i + IN_CHUNK))));
+  return (await Promise.all(chunks)).flat();
 }
 
 async function messagesOf(sb: SupabaseClient, clientId: string, ids: string[]): Promise<MessageLite[]> {
-  return selectAll<MessageLite>((from, to) =>
-    sb.from('messages').select('contact_id, role, content, at').eq('client_id', clientId).in('contact_id', ids)
+  const rows = await inChunks(ids, (list) => selectAll<MessageLite & { id: number }>((from, to) =>
+    sb.from('messages').select('id, contact_id, role, content, at').eq('client_id', clientId).filter('contact_id', 'in', list)
       .order('at').order('id').range(from, to),
-  );
+  ));
+  return rows.sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id);
 }
 
 async function contactsOf(sb: SupabaseClient, clientId: string, ids: string[]): Promise<Map<string, ContactLite>> {
-  const { data, error } = await sb.from('contacts').select('contact_id, channel, name, interest, left_contact').eq('client_id', clientId).in('contact_id', ids);
-  if (error) throw error;
-  return new Map((data as ContactLite[]).map((c) => [c.contact_id, c]));
+  const rows = await inChunks(ids, async (list) => {
+    const { data, error } = await sb.from('contacts').select('contact_id, channel, name, interest, left_contact').eq('client_id', clientId).filter('contact_id', 'in', list);
+    if (error) throw error;
+    return data as ContactLite[];
+  });
+  return new Map(rows.map((c) => [c.contact_id, c]));
 }
 
 /** With `q`, the period is set aside: the search is how you find a conversation older than it. */
@@ -167,11 +184,17 @@ export async function loadConversation(sb: SupabaseClient, contactId: string) {
   };
 }
 
+/** "222 555 0101" finds a lead whose contact was stored as +52 222 555 0101 or 2225550101. */
+function matchesDigits(q: string, contacto: string): boolean {
+  const digits = phoneDigits(q);
+  return !!digits && contacto.replace(/\D/g, '').includes(digits);
+}
+
 export async function loadLeads(sb: SupabaseClient, period: Period, q?: string) {
   const { config } = await getAssistantOr404();
   await requireAccess(sb, config.id);
   return [...(await leadsByContact(sb, config.id)).values()]
-    .filter((l) => (q ? matchesQuery(q, l.nombre, l.contacto, l.necesidad) : new Date(l.at) >= period.since))
+    .filter((l) => (q ? matchesQuery(q, l.nombre, l.contacto, l.necesidad) || matchesDigits(q, l.contacto) : new Date(l.at) >= period.since))
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
