@@ -11,17 +11,17 @@ const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVIC
 const must = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
 const OWNER = 'eval-panel-owner@3dev.test', STRANGER = 'eval-panel-stranger@3dev.test';
 // Not eval-*: the panel hides eval traffic, like the report does. NOISE is that traffic.
-const WA = 'panelcheck-wa', WEB = 'panelcheck-web', NOISE = 'eval-panelcheck-noise';
+const WA = 'panelcheck-wa', WEB = 'panelcheck-web', OLD = 'panelcheck-old', NOISE = 'eval-panelcheck-noise';
 
 async function userId(email) {
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
   return data.users.find((u) => u.email === email)?.id;
 }
 async function cleanup() {
-  await must(admin.from('handoffs').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, NOISE]));
+  await must(admin.from('handoffs').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, OLD, NOISE]));
   for (const email of [OWNER, STRANGER]) { const id = await userId(email); if (id) await admin.auth.admin.deleteUser(id); }
-  await must(admin.from('leads').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, NOISE]));
-  await must(admin.from('contacts').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, NOISE]));
+  await must(admin.from('leads').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, OLD, NOISE]));
+  await must(admin.from('contacts').delete().eq('client_id', clientId).in('contact_id', [WA, WEB, OLD, NOISE]));
 }
 /** The exact cookies @supabase/ssr would set after typing the code, built offline. */
 async function sessionCookie(email) {
@@ -65,8 +65,10 @@ try {
     { client_id: clientId, contact_id: WA, role: 'assistant', content: 'Con gusto, ¿a qué hora?', at: at(5) },
     { client_id: clientId, contact_id: WEB, role: 'user', content: '¿Cuánto cuesta la valoración?', at: at(60) },
   ]));
+  await must(admin.from('contacts').insert({ client_id: clientId, contact_id: OLD, channel: 'web', name: 'Olga Panel', left_contact: false, last_seen_at: at(200 * 1440) }));
+  await must(admin.from('messages').insert({ client_id: clientId, contact_id: OLD, role: 'user', content: 'Quiero cotizar carillas', at: at(200 * 1440) }));
   await must(admin.from('contacts').insert({ client_id: clientId, contact_id: NOISE, channel: 'web', name: 'Eval Ruido', left_contact: false, last_seen_at: at(2) }));
-  await must(admin.from('messages').insert({ client_id: clientId, contact_id: NOISE, role: 'user', content: 'mensaje de eval', at: at(2) }));
+  await must(admin.from('messages').insert({ client_id: clientId, contact_id: NOISE, role: 'user', content: 'mensaje de eval carillas', at: at(2) }));
   await must(admin.from('leads').insert({ client_id: clientId, contact_id: NOISE, channel: 'web', nombre: 'Eval Ruido', contacto: 'ruido@3dev.test', at: at(2) }));
   await must(admin.from('leads').insert({ client_id: clientId, contact_id: WEB, channel: 'web', nombre: 'Luis Panel', contacto: 'luis.panel@3dev.test', necesidad: 'ortodoncia', at: at(59) }));
 
@@ -136,6 +138,19 @@ try {
   assert.match(await page('/panel/citas'), /Próximas citas/, 'la pestaña de citas carga con o sin calendario');
   const leads = await page('/panel/leads');
   assert.match(leads, /mailto:luis\.panel@3dev\.test/);
+
+  // Búsqueda: abarca los 12 meses, toma el texto literal y nunca muestra evals.
+  assert.match(await page('/panel/conversaciones?dias=7&q=limpieza'), /Ana Panel/, 'busca en el texto de los mensajes');
+  assert.doesNotMatch(await page('/panel/conversaciones?dias=7&q=limpieza'), /Luis Panel/, 'solo lo que coincide');
+  const carillas = await page('/panel/conversaciones?dias=7&q=carillas');
+  assert.match(carillas, /Olga Panel/, 'la búsqueda abarca más que el periodo');
+  assert.doesNotMatch(carillas, /Eval Ruido/, 'el tráfico de evals no aparece al buscar');
+  assert.match(await page('/panel/conversaciones?q=luis.panel%40'), /Luis Panel/, 'busca en el contacto del lead');
+  assert.doesNotMatch(await page('/panel/conversaciones?q=%25'), /Ana Panel/, 'un % se busca literal, no lista todo');
+  assert.match(await page(`/panel/conversaciones?q=${encodeURIComponent('a,b)')}`), /Sin resultados/, 'coma y paréntesis no rompen el filtro');
+  assert.match(await page('/panel/conversaciones?q=%20%20'), /Ana Panel/, 'solo espacios = la lista normal');
+  assert.match(await page('/panel/leads?q=ortodoncia'), /Luis Panel/);
+  assert.match(await page('/panel/leads?q=zzzz-nada'), /Sin resultados/);
 
   // Handoff: take, a reply Meta refuses (test contact), give back.
   const convo = `/panel/conversaciones/${WA}`;
