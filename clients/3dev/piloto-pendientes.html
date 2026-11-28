@@ -16,7 +16,7 @@ main{max-width:880px;padding:24px 20px 60px;margin:auto}
 nav,#queues,form{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 nav{border-bottom:1px solid var(--line);padding-bottom:16px}
 #queues{width:100%}
-button,input{font:inherit}
+button,input,textarea{font:inherit}
 button{cursor:pointer;border-radius:7px;padding:8px 14px;color:var(--brand);background:white;border:1px solid var(--line);font-weight:600}
 button[aria-pressed=true],button[type=submit]{color:#fff;background:var(--brand);border-color:var(--brand)}
 button:disabled{cursor:wait;opacity:.65}
@@ -30,6 +30,8 @@ p{margin:8px 0}
 .stock{white-space:pre-line}
 .details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
 .details p{margin:5px 0}
+.handoff{margin-top:12px}
+.handoff textarea{width:100%;margin-top:6px}
 form{border-top:1px solid var(--line);margin-top:14px;padding-top:16px;align-items:end}
 label{display:grid;gap:4px;font-weight:600}
 input:not([type=checkbox]){border:1px solid #a8a1b5;background:white;color:var(--ink);border-radius:6px;padding:8px;max-width:100%;min-height:40px}
@@ -60,6 +62,11 @@ input:not([type=checkbox]){border:1px solid #a8a1b5;background:white;color:var(-
   <article><span class="folio"></span><h2></h2><small class="created"></small>
 
     <div class="details"><p class="price"></p><small class="price-time"></small><p class="delivery"></p><small class="delivery-time"></small></div>
+    <div class="handoff">
+      <button type="button" class="copy">Copiar resumen del pedido</button>
+      <small class="copy-status" role="status"></small>
+      <textarea aria-label="Resumen para copiar" rows="6" readonly hidden></textarea>
+    </div>
     <p class="uncertain" hidden>La recepción del aviso de tu área está por verificar. Revisa la conversación antes de volver a contactar al cliente.</p>
     <button class="retry" hidden>Reintentar aviso por WhatsApp</button>
     <form><label class="sales">Precio autorizado por unidad (MXN)<input name="price" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal"></label>
@@ -149,6 +156,7 @@ function renderCards() {
     node.querySelector('.delivery').textContent = r.delivery;
     node.querySelector('.price-time').textContent = decisionInfo(r.ventas,'Autorizado');
     node.querySelector('.delivery-time').textContent = decisionInfo(r.logistica,'Confirmada');
+    node.querySelector('.copy').onclick = () => copyOrder(node, r);
     const own = r[data.area], form = node.querySelector('form'), retry = node.querySelector('.retry');
     if (own && !form.hidden) form.reset();
     form.hidden = Boolean(own);
@@ -161,6 +169,26 @@ function renderCards() {
     };
   }
   filterCards();
+}
+async function copyOrder(node, order) {
+  const lines = ['Piloto de ' + data.business, order.folio + ' · ' + order.quantity + ' ' + order.product, order.price];
+  if (order.ventas) lines.push(decisionInfo(order.ventas,'Autorizado'));
+  lines.push(order.delivery);
+  if (order.logistica) lines.push(decisionInfo(order.logistica,'Confirmada'));
+  if (order.ventas || order.logistica) lines.push('Horarios del centro de México.');
+  const summary = lines.join('\n');
+  const field = node.querySelector('.handoff textarea'), status = node.querySelector('.copy-status');
+  try {
+    await navigator.clipboard.writeText(summary);
+    field.hidden = true;
+    status.textContent = 'Resumen copiado.';
+  } catch {
+    field.value = summary;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    status.textContent = 'Copia el texto seleccionado.';
+  }
 }
 function filterCards() {
   if (!data) return;
