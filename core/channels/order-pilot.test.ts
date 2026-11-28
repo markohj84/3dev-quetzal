@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { decide, deskDecision, deskRole, details, markNotification, newOrder, orderReceipts, orderText, trackingTag, requestedOrder, requestedQuantity, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderSummary, type Order, type OrderBook } from './order-pilot.ts';
+import { decide, deskDecision, deskRole, details, markNotification, newOrder, orderReceipts, orderText, trackingTag, requestedOrder, requestedQuantity, selectedQuantity, selectedPostalCode, requestedFolio, asksForNewestOrder, orderMenu, orderSummary, type Order, type OrderBook } from './order-pilot.ts';
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const digest = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -19,6 +19,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   for (const msg of ['No quiero 32 mesas', 'Quiero pedir 0 mesas', 'Quiero pedir 1.5 mesas', 'Quiero pedir 32 mesas y 4 sillas']) assert.equal(requestedQuantity(msg,setup),null);
   assert.equal(selectedQuantity('El de 40',setup),40);
+  for (const text of ['el de CP 01000', '¿El pedido del código postal 01000, por favor?', 'el pedido con el C.P. 01000']) {
+    assert.equal(selectedPostalCode(text), '01000');
+    assert.equal(requestedOrder(text, setup), null);
+  }
+  for (const text of ['CP 72000', 'cambia a CP 01000', 'el de CP 1000', 'el de CP 001000', 'el de CP 01000 o 72000', 'quiero pedir 40 mesas CP 01000']) {
+    assert.equal(selectedPostalCode(text), null);
+  }
   assert.equal(selectedQuantity('¿El pedido de 56 mesas, por favor?',setup),56);
   assert.equal(requestedQuantity('el de 56',setup),null);
   for (const text of ['el nuevo', 'con el folio nuevo', '¿El nuevo, por favor?']) {
@@ -154,4 +161,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sameTime = orderMenu([newerForty, { ...olderForty, created: newerForty.created }], setup.business, 40);
   assert.equal(sameTime.newestFolio, null);
   assert.doesNotMatch(sameTime.text, /«el nuevo»/);
+
+  const newAtDestination = {...newerForty, postalCode:'01000'};
+  const oldAtDestination = {...olderForty, postalCode:'01000'};
+  const differentDestination = {...laterFiftySix, postalCode:'72000'};
+  const byDestination = [differentDestination, newAtDestination, oldAtDestination];
+  const selected = orderMenu(byDestination, setup.business, '72000');
+  assert.equal(selected.text, orderText(differentDestination, setup.business));
+  assert.equal(selected.newestFolio, null);
+  const several = orderMenu(byDestination, setup.business, '01000');
+  assert.equal(several.newestFolio, newAtDestination.folio);
+  assert.ok(several.text.includes(newAtDestination.folio) && several.text.includes(oldAtDestination.folio));
+  assert.ok(!several.text.includes(differentDestination.folio));
+  assert.doesNotMatch(several.text, /Total por|confirmó la entrega/);
+  assert.match(orderMenu([oldAtDestination, differentDestination], setup.business).text, /el de CP 01000/);
+  const missing = orderMenu([forty, differentDestination], setup.business, '01000');
+  assert.match(missing.text, /No encontré un pedido para el CP 01000/);
+  assert.equal(missing.newestFolio, null);
 }

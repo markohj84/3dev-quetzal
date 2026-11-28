@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { assistantFor, getAssistantOrNull, tenantByPhoneNumberId, type Assistant } from '../../assistant';
 import { createWhatsAppAdapter, failedDeliveries, ownerEchoes, toMetaRecipient, verifySignature } from '../../../core/channels/whatsapp';
 import { quotePilotFor, pilotReply, asksForStatus, boundChat } from '../../../core/channels/quote-pilot';
-import { orderSettings, newOrder, requestedOrder, selectedQuantity, requestedFolio, asksForNewestOrder, orderMenu, orderText, orderReceipts, markNotification } from '../../../core/channels/order-pilot';
+import { orderSettings, newOrder, requestedOrder, selectedQuantity, selectedPostalCode, requestedFolio, asksForNewestOrder, orderMenu, orderText, orderReceipts, markNotification } from '../../../core/channels/order-pilot';
 import { orderMenuStore, orderStore } from '../../../core/store/order-store';
 import type { ChannelAdapter, InboundMessage } from '../../../core/channels/types';
 import { createSessionStore, createRateLimiter, claimMessage, finishMessage, withTurn, quoteBinding } from '../../../core/store/session-store';
@@ -150,7 +150,7 @@ async function answer(
       let reply: string | null = null;
       if (setup && Date.now() < pilot.expiresAt * 1000) {
         const request = requestedOrder(text, setup);
-        const selection = selectedQuantity(text, setup);
+        const selection = selectedQuantity(text, setup) ?? selectedPostalCode(text);
         const folio = requestedFolio(text);
         const summary = asksForStatus(text);
         const newest = asksForNewestOrder(text);
@@ -171,10 +171,11 @@ async function answer(
             }
           } else if (folio) {
             const order = await book.forFolio(folio).read();
-            reply = order ? orderText(order, setup.business)
+            reply = order && order.recipient === inbound.contactId ? orderText(order, setup.business)
               : folio === pilot.folio ? pilot.reply : 'No encontré ese folio en tus pedidos.';
           } else {
-            const listed = orderMenu(await book.list(), setup.business, selection);
+            const ownOrders = (await book.list()).filter(order => order.recipient === inbound.contactId);
+            const listed = orderMenu(ownOrders, setup.business, selection);
             reply = listed.text;
             newestShown = listed.newestFolio;
           }

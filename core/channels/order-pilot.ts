@@ -94,6 +94,11 @@ export function selectedQuantity(text: string, config: OrderSettings): number | 
   return Number(quantity);
 }
 
+export function selectedPostalCode(text: string): string | null {
+  const words = normalize(text).replace(/ por favor$/, '');
+  return /^el(?: pedido)? (?:del? |con (?:el )?)(?:c ?p|codigo postal)\s*:?\s*(\d{5})$/.exec(words)?.[1] ?? null;
+}
+
 export function asksForNewestOrder(text: string) {
   return /^(?:con )?el (?:(?:folio|pedido) )?nuevo(?: por favor)?$/.test(normalize(text));
 }
@@ -127,24 +132,30 @@ export function orderText(order: Order, business: string, area?: Area) {
   return ['Prueba de ' + business, order.folio + ' · ' + order.quantity + ' ' + order.product, ...lines].join('\n');
 }
 
-export function orderMenu(orders: Order[], business: string, quantity: number | null = null) {
-  const matches = quantity === null ? orders : orders.filter(order => order.quantity === quantity);
+export function orderMenu(orders: Order[], business: string, selection: number | string | null = null) {
+  const byPostalCode = typeof selection === 'string';
+  const description = byPostalCode ? 'para el CP ' + selection : 'de ' + selection + ' unidades';
+  const matches = selection === null ? orders : orders.filter(order =>
+    byPostalCode ? order.postalCode === selection : order.quantity === selection);
   if (!matches.length) {
-    const text = quantity === null ? null : 'No encontré un pedido de ' + quantity + ' unidades. Escribe «¿Cómo va mi pedido?» para ver tus pedidos.';
+    const text = selection === null ? null : 'No encontré un pedido ' + description + '. Escribe «¿Cómo va mi pedido?» para ver tus pedidos.';
     return { text, newestFolio: null };
   }
   if (matches.length === 1) return { text: orderText(matches[0], business), newestFolio: null };
 
-  const lines = matches.slice(0, 20).map(o => o.folio + ' · ' + o.quantity + ' ' + o.product + (o.postalCode ? ' · CP ' + o.postalCode : ''));
-  if (quantity !== null) {
+  const shown = matches.slice(0, 20);
+  const lines = shown.map(o => o.folio + ' · ' + o.quantity + ' ' + o.product + (o.postalCode ? ' · CP ' + o.postalCode : ''));
+  const example = shown.find(order => order.postalCode)?.postalCode;
+  const postalHint = example && !byPostalCode ? ' También puedes escribir «el de CP ' + example + '».' : '';
+  if (selection !== null) {
     const newestFolio = matches[0].created > matches[1].created ? matches[0].folio : null;
     const prompt = newestFolio
       ? '¿Cuál quieres consultar? Responde con su folio o escribe «el nuevo» para ver el más reciente de esta lista.'
       : '¿Cuál quieres consultar? Responde con su folio.';
-    return { text: ['Tienes varios pedidos de ' + quantity + ' unidades.', ...lines, prompt].join('\n'), newestFolio };
+    return { text: ['Tienes varios pedidos ' + description + '.', ...lines, prompt + postalHint].join('\n'), newestFolio };
   }
   const text = ['Tus pedidos más recientes en ' + business, ...lines,
-    'Puedes elegir por cantidad escribiendo, por ejemplo, «el de ' + matches[0].quantity + '». También puedes enviar el folio.'].join('\n');
+    'Puedes elegir por cantidad escribiendo, por ejemplo, «el de ' + matches[0].quantity + '», o enviar el folio.' + postalHint].join('\n');
   return { text, newestFolio: null };
 }
 
