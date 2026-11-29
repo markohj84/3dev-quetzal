@@ -325,7 +325,7 @@ export function createEngine(deps: EngineDeps) {
       }
 
       const earlierUserTexts = state.history.filter((t) => t.role === 'user').map((t) => t.content);
-      if (!capturedLead && hasNewContact(userText, earlierUserTexts)) {
+      if (!capturedLead && !state.contactLeft && hasNewContact(userText, earlierUserTexts)) {
         // The model sometimes says "quedamos anotados" without calling the
         // tool, and the person walks away believing someone will reach them.
         // Same tools and messages as the loop, so the cached prefix still hits.
@@ -362,7 +362,9 @@ export function createEngine(deps: EngineDeps) {
           startedAt: state.startedAt,
           contactLeft: state.contactLeft || Boolean(capturedLead),
         },
-        capturedLead,
+        // Already left their details (e.g. the booking form): the model reading
+        // them back from the history must not raise a second lead and alert.
+        capturedLead: state.contactLeft ? undefined : capturedLead,
         remembered,
         booked,
         usage,
