@@ -53,7 +53,7 @@ export function createLeadNotifier(config: NotifyConfig, secrets: NotifySecrets 
       // Each channel on its own: a failed WhatsApp send must not cost the email.
       const results = await Promise.allSettled([
         sendEmail(config.email, config.fromEmail, alert, secrets.resendApiKey),
-        sendWhatsApp(config.whatsapp, alert, secrets.whatsapp ?? {}),
+        wantsWhatsApp(alert) ? sendWhatsApp(config.whatsapp, alert, secrets.whatsapp ?? {}) : Promise.resolve(),
         sendWebhook(alert, secrets.webhook),
       ]);
       for (const r of results) {
@@ -202,6 +202,16 @@ async function sendWhatsApp(config: NotifyConfig['whatsapp'], alert: LeadAlert, 
 }
 
 /** The same order the email subject uses: the most specific thing that happened wins. */
+/**
+ * The owner's phone hears only what they can act on. Interest from someone
+ * with no way to reach them (an anonymous web visitor) stays in the email and
+ * the webhook: on the phone it read as a duplicate of the lead alert that
+ * follows minutes later, once they leave their details.
+ */
+export function wantsWhatsApp(alert: LeadAlert): boolean {
+  return alertEvent(alert) !== 'interest' || Boolean(alert.reachAt);
+}
+
 export function alertEvent(alert: LeadAlert): 'failure' | 'inbound' | 'booking' | 'lead' | 'interest' {
   if (alert.failure) return 'failure';
   if (alert.inbound) return 'inbound';
@@ -304,6 +314,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const off: NotifyConfig = {} as NotifyConfig;
 
   assert.equal(alertEvent({ channel: 'web', contactId: 'x', transcript }), 'interest');
+  assert.equal(wantsWhatsApp({ channel: 'web', contactId: 'x', transcript }), false, 'interés anónimo en la web: solo correo');
+  assert.equal(wantsWhatsApp({ channel: 'whatsapp', contactId: 'x', transcript, reachAt: '522225551234' }), true, 'interés con número: sí');
+  assert.equal(wantsWhatsApp({ channel: 'web', contactId: 'x', transcript, captured: { nombre: 'A', contacto: '2225551234' } }), true, 'lead: sí');
   assert.equal(alertEvent({ channel: 'web', contactId: 'x', transcript, captured: { nombre: 'A', contacto: 'a' } }), 'lead');
   assert.equal(alertEvent({ channel: 'calendly', contactId: 'x', transcript: [], captured: { nombre: 'A', contacto: 'a' }, booking: { nombre: 'A' } }), 'booking');
   assert.equal(alertEvent({ channel: 'whatsapp', contactId: 'x', transcript, booking: { nombre: 'A' }, inbound: { name: 'A', text: 'hola' } }), 'inbound');
