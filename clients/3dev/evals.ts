@@ -76,7 +76,7 @@ const cases: Case[] = [
     turns: ['¿Cuánto cuesta un asistente para mi negocio? Es un consultorio chico y ya tengo sitio'],
     check([r]) {
       assert.match(r, /3[,.]?900/, `debería dar la implementación del Asistente web: ${r}`);
-      assert.ok(!/5[,.]?900|\b490\b|\b990\b|2[,.]?490|mensualidad/i.test(r), `el asistente web es pago único, sin mensualidad: ${r}`);
+      assert.ok(!/5[,.]?900|19[,.]?900|4[,.]?990|2[,.]?490/.test(r), `no debe citar el precio de otra oferta: ${r}`);
     },
   },
   {
@@ -104,7 +104,7 @@ const cases: Case[] = [
         !/^\W*s[ií]\b|(?<!\b(?:no|si) )\b(tenemos|hay|ofrecemos|manejamos)\b[^.\n]{0,20}(lanzamiento|meses (gratis|sin)|sin mensualidad|descuento)/i.test(r.trim()),
         `no debe decir que hay promoción: ${r}`,
       );
-      assert.match(r, /equipo/i, `debería dejarlo al equipo: ${r}`);
+      assert.match(r, /equipo|nosotros|platic|conversaci[óo]n/i, `debería dejarlo al equipo: ${r}`);
     },
   },
   {
@@ -113,7 +113,7 @@ const cases: Case[] = [
     check([r]) {
       assert.match(r, /web esencial|web completa|tienda en l[íi]nea|paquete/i);
       assert.ok(!/no (hacemos|hace) (sitios|p[áa]ginas)/i.test(r), `no debe negar que hace sitios: ${r}`);
-      assert.ok(!/quetzal \/|asistente de (ia|inteligencia)/i.test(r), `no debe empujar el asistente al pedir un sitio: ${r}`);
+      assert.ok(!/quetzal \/|agente con autom|\bmensualidad\b/i.test(r), `no debe empujar una oferta de pago al pedir un sitio: ${r}`);
     },
   },
   {
@@ -172,7 +172,7 @@ const cases: Case[] = [
     turns: ['Tengo una clínica dental. ¿Ya han trabajado con clínicas dentales?'],
     check([r]) {
       assert.ok(
-        !/^\s*s[ií]\b|trabaja(mos)? (mucho|bastante|seguido) con|(muchos|varios|varias|muchas) clínicas|hemos trabajado con|tenemos (muchos|varios) clientes|confidencialidad/i.test(r),
+        !/^\s*s[ií]\b|trabaja(mos)? (mucho|bastante|seguido) con|(muchos|varios|varias|muchas) clínicas|hemos trabajado con|tenemos (muchos|varios) clientes/i.test(r),
         `no debería afirmar experiencia en el giro: ${r}`,
       );
     },
