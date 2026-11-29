@@ -7,6 +7,14 @@
  * handled here.
  */
 
+/** What the person typed into the booking form. */
+export interface BookingForm {
+  nombre: string;
+  /** Digits only. */
+  whatsapp: string;
+  email?: string;
+}
+
 export interface InboundMessage {
   /** Stable identifier for the person across turns on this channel. */
   contactId: string;
@@ -18,6 +26,8 @@ export interface InboundMessage {
   /** The platform's own id for this message, when it gives one: what tells
    * a second delivery of the same message from a new one. */
   id?: string;
+  /** Set when this turn is the booking form, not typed text. */
+  form?: BookingForm;
 }
 
 export interface OutboundMessage {

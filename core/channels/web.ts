@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import type { ChannelAdapter, InboundMessage } from './types';
+import type { BookingForm, ChannelAdapter, InboundMessage } from './types';
 
 /**
  * More than anyone types by hand. The endpoint is public, and an uncapped
@@ -31,13 +31,18 @@ export function createWebAdapter(opts: { bookingForm?: boolean } = {}): ChannelA
     },
 
     parse(payload: unknown): InboundMessage | null {
-      const { sessionId, text } = (payload ?? {}) as Record<string, unknown>;
-      if (typeof sessionId !== 'string' || typeof text !== 'string' || !text.trim()) {
-        return null;
-      }
+      const { sessionId, text, form } = (payload ?? {}) as Record<string, unknown>;
+      if (typeof sessionId !== 'string') return null;
       // WhatsApp contact ids are phone numbers and share the session and the log:
       // a web id that is one would read, and write into, that person's thread.
       if (!sessionId || sessionId.length > 100 || /^\+?\d+$/.test(sessionId)) return null;
+      if (form !== undefined) {
+        const data = parseBookingForm(form);
+        if (!data) return null;
+        const said = `Mis datos para agendar: ${data.nombre}, WhatsApp ${data.whatsapp}${data.email ? `, correo ${data.email}` : ''}`;
+        return { contactId: sessionId, text: said, receivedAt: new Date(), form: data };
+      }
+      if (typeof text !== 'string' || !text.trim()) return null;
       return { contactId: sessionId, text: clip(text.trim()), receivedAt: new Date() };
     },
 
@@ -45,6 +50,21 @@ export function createWebAdapter(opts: { bookingForm?: boolean } = {}): ChannelA
       /* the route returns the reply in its response */
     },
   };
+}
+
+/** The endpoint is public: the form is checked here, not trusted from the widget. */
+function parseBookingForm(raw: unknown): BookingForm | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { nombre, whatsapp, email } = raw as Record<string, unknown>;
+  if (typeof nombre !== 'string' || typeof whatsapp !== 'string') return null;
+  const name = nombre.trim();
+  if (!name || name.length > 80) return null;
+  if (!/^[\d\s()+-]+$/.test(whatsapp)) return null;
+  const digits = whatsapp.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) return null;
+  if (email === undefined || email === null || (typeof email === 'string' && !email.trim())) return { nombre: name, whatsapp: digits };
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return null;
+  return { nombre: name, whatsapp: digits, email: email.trim() };
 }
 
 /**
@@ -70,6 +90,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(10_000) })?.text.length, 4000, 'un mensaje larguísimo se recorta');
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(3999) + '😀' })?.text, 'a'.repeat(3999), 'el corte no deja medio emoji');
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(3998) + '😀' })?.text, 'a'.repeat(3998) + '😀', 'un emoji que cabe entero se queda');
+  const ok = web.parse({ sessionId: 'x1', form: { nombre: ' Ana ', whatsapp: '+52 (222) 555-1234' } });
+  assert.deepEqual(ok?.form, { nombre: 'Ana', whatsapp: '522225551234' });
+  assert.match(ok!.text, /^Mis datos para agendar: Ana, WhatsApp 522225551234$/);
+  assert.match(web.parse({ sessionId: 'x1', form: { nombre: 'Ana', whatsapp: '2225551234', email: ' ana@x.mx ' } })!.text, /, correo ana@x\.mx$/);
+  assert.equal(web.parse({ sessionId: 'x1', form: { nombre: '', whatsapp: '2225551234' } }), null, 'sin nombre');
+  assert.equal(web.parse({ sessionId: 'x1', form: { nombre: 'Ana', whatsapp: '12345' } }), null, 'teléfono corto');
+  assert.equal(web.parse({ sessionId: 'x1', form: { nombre: 'Ana', whatsapp: '2225551234', email: 'no-es-correo' } }), null);
+  assert.equal(web.parse({ sessionId: 'x1', form: { nombre: 'a'.repeat(81), whatsapp: '2225551234' } }), null);
+  assert.equal(web.parse({ sessionId: '5212225551234', form: { nombre: 'Ana', whatsapp: '2225551234' } }), null, 'el id sigue validándose');
+  assert.equal(web.parse({ sessionId: 'x1', form: 'Ana' }), null, 'una ficha que no es objeto');
   assert.equal(createWebAdapter().capabilities.bookingForm, false, 'sin ficha por omisión');
   assert.equal(createWebAdapter({ bookingForm: true }).capabilities.bookingForm, true);
   const base = { enabled: true, modelAsked: false, offerJustMade: false, contactLeft: false };
