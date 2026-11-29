@@ -65,11 +65,13 @@ body{
 .panel{
   width:100%; height:100%;
   display:flex; flex-direction:column;
-  background:var(--glass-bg-strong);
-  -webkit-backdrop-filter:var(--glass-blur-strong);
-  backdrop-filter:var(--glass-blur-strong);
+  /* Opaque: inside an iframe the blur never reaches the host page, so a
+     translucent panel let the page's text show through. Same tone the glass
+     had over the dark site. The iframe (embed.js) owns the shape: a radius
+     here left the page visible in the corners of the phone sheet. */
+  background:#152c24;
   border:1px solid var(--glass-border);
-  border-radius:var(--r-2xl);
+  border-radius:0;
   box-shadow:var(--glass-highlight), 0 24px 60px rgba(0,0,0,.45);
   overflow:hidden;
   animation:panelIn var(--m-base) var(--ease-out) both;
@@ -194,17 +196,19 @@ body{
   font-size:13px; line-height:1;
   padding:var(--s-2) var(--s-3);
   background:transparent;
-  border:1px solid var(--border-default);
+  border:1px solid rgba(93,196,164,.45);
   border-radius:var(--r-full);
-  color:var(--text-secondary);
+  color:var(--jade-400);
   cursor:pointer;
   transition:border-color var(--m-fast) var(--ease-out),
+             background var(--m-fast) var(--ease-out),
              color var(--m-fast) var(--ease-out),
              transform var(--m-fast) var(--ease-spring);
 }
 .chip:hover{
-  border-color:rgba(93,196,164,.35);
-  color:var(--text-primary);
+  border-color:var(--jade-600);
+  background:rgba(93,196,164,.10);
+  color:var(--cream-300);
   transform:translateY(-1px);
 }
 .chip:focus-visible{outline:2px solid var(--accent-default); outline-offset:2px}
@@ -246,48 +250,60 @@ body{
     transition-duration:.01ms !important;
   }
 }
-.bf{--bf-bg:var(--surface-elev); --bf-input:var(--surface-sunken); --bf-border:var(--border-default); --bf-text:var(--text-primary); --bf-muted:var(--text-secondary); --bf-accent:var(--accent-default); --bf-accent-ink:var(--ink-900); --bf-danger:#f0a08f; --bf-radius:var(--r-lg);}
+.bf{--bf-bg:var(--ink-700); --bf-input:var(--surface-sunken); --bf-input-border:rgba(255,255,255,.10); --bf-border:rgba(255,255,255,.10); --bf-text:var(--cream-300); --bf-muted:var(--ink-300); --bf-link:var(--jade-400); --bf-accent:var(--jade-600); --bf-accent-ink:var(--jade-900); --bf-alt-border:rgba(93,196,164,.45); --bf-ring:rgba(93,196,164,.16); --bf-glow:0 0 24px rgba(93,196,164,.35); --bf-shadow:0 12px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); --bf-danger:#f0a08f; --bf-radius:var(--r-lg); --bf-card-radius:var(--r-xl);}
 /* ---- ficha de agenda ---- */
+/* Una tarjeta que se separa del chat: más clara que el fondo, campos hundidos
+   y un solo botón lleno, que es lo único que pide atención. */
 .bf{
   background:var(--bf-bg); border:1px solid var(--bf-border);
-  border-radius:var(--bf-radius); padding:var(--s-4);
+  border-radius:var(--bf-card-radius); padding:var(--s-5) var(--s-4) var(--s-4);
+  box-shadow:var(--bf-shadow);
   font-family:var(--font-sans);
 }
 .bf form{display:flex; flex-direction:column; gap:var(--s-3); margin:0}
-.bf-title{margin:0; font-size:15px; font-weight:600; color:var(--bf-text)}
-.bf-sub{margin:calc(var(--s-2) * -1) 0 0; font-size:13px; line-height:1.5; color:var(--bf-muted)}
+.bf-title{margin:0; font-size:18px; line-height:1.25; font-weight:600; letter-spacing:-.01em; color:var(--bf-text)}
+.bf-sub{margin:calc(var(--s-2) * -1) 0 var(--s-1); font-size:13.5px; line-height:1.5; color:var(--bf-muted)}
 .bf-field{display:flex; flex-direction:column; gap:var(--s-1)}
 .bf-field[hidden]{display:none}
 .bf input{
   font:inherit; font-size:16px; color:var(--bf-text);
-  background:var(--bf-input); border:1px solid var(--bf-border);
-  border-radius:var(--bf-radius); padding:var(--s-3);
+  background:var(--bf-input); border:1px solid var(--bf-input-border);
+  border-radius:var(--bf-radius); padding:0 var(--s-4); height:48px;
 }
-.bf input:focus{outline:2px solid var(--bf-accent); outline-offset:1px}
+.bf input::placeholder{color:var(--bf-muted); opacity:.8}
+.bf input:focus{outline:none; border-color:var(--bf-accent); box-shadow:0 0 0 3px var(--bf-ring)}
 .bf input[aria-invalid="true"]{border-color:var(--bf-danger)}
-.bf-error{font-size:12px; color:var(--bf-danger); min-height:0}
+.bf-error{font-size:12px; color:var(--bf-danger)}
 .bf-error:empty{display:none}
 .bf-more{
-  align-self:flex-start; background:none; border:0; padding:0;
-  font:inherit; font-size:13px; color:var(--bf-muted); cursor:pointer;
+  align-self:flex-start; background:none; border:0; padding:var(--s-1) 0;
+  font:inherit; font-size:13px; color:var(--bf-link); cursor:pointer;
 }
 .bf-submit{
   font:inherit; font-size:15px; font-weight:600; text-align:center; text-decoration:none;
   background:var(--bf-accent); color:var(--bf-accent-ink);
-  border:0; border-radius:var(--bf-radius); padding:var(--s-3) var(--s-4); cursor:pointer;
+  border:0; border-radius:var(--bf-radius); height:48px; padding:0 var(--s-4); cursor:pointer;
+  margin-top:var(--s-1);
+  transition:box-shadow var(--m-fast) var(--ease-out), transform var(--m-fast) var(--ease-out);
 }
-.bf-submit:disabled{opacity:.6; cursor:progress}
+.bf-submit:hover{box-shadow:var(--bf-glow)}
+.bf-submit:active{transform:scale(.98)}
+.bf-submit:focus-visible{outline:2px solid var(--bf-text); outline-offset:2px}
+.bf-submit:disabled{opacity:.6; cursor:progress; box-shadow:none}
 .bf-legal{margin:0; font-size:12px; color:var(--bf-muted); text-align:center}
 .bf-legal a{color:inherit}
 .bf-done{display:flex; flex-direction:column; gap:var(--s-3)}
-.bf-ok{display:flex; gap:var(--s-2); align-items:flex-start; margin:0; font-size:14px; line-height:1.5; color:var(--bf-text)}
+.bf-ok{display:flex; gap:var(--s-3); align-items:center; margin:0; font-size:14.5px; line-height:1.45; color:var(--bf-text)}
+.bf-ok svg{flex-shrink:0; width:28px; height:28px; padding:5px; border-radius:var(--r-full); background:var(--bf-accent); color:var(--bf-accent-ink)}
 .bf-alt{
-  font:inherit; font-size:14px; font-weight:600; text-align:center; text-decoration:none;
-  background:transparent; color:var(--bf-text);
-  border:1px solid var(--bf-border); border-radius:var(--bf-radius); padding:var(--s-3) var(--s-4);
+  display:flex; align-items:center; justify-content:center;
+  font:inherit; font-size:14px; font-weight:600; text-decoration:none;
+  background:transparent; color:var(--bf-link);
+  border:1px solid var(--bf-alt-border); border-radius:var(--bf-radius); height:44px; padding:0 var(--s-4);
+  transition:border-color var(--m-fast) var(--ease-out), background var(--m-fast) var(--ease-out);
 }
-.bf-alt:hover{border-color:var(--bf-accent)}
-.bf-ok svg{flex-shrink:0; width:20px; height:20px; color:var(--bf-accent)}
+.bf-alt:hover{border-color:var(--bf-accent); background:var(--bf-ring)}
+.bf-alt:focus-visible{outline:2px solid var(--bf-accent); outline-offset:2px}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 </style>
 </head>

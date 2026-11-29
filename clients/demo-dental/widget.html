@@ -43,7 +43,7 @@ body{
   width:100%; height:100%;
   display:flex; flex-direction:column;
   background:var(--snow);
-  border-radius:20px;
+  border-radius:0; /* the iframe (embed.js) owns the shape */
   overflow:hidden;
   animation:panelIn var(--m-base) var(--ease-out) both;
 }

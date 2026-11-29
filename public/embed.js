@@ -32,6 +32,11 @@
     '  transition:opacity .2s ease,transform .45s cubic-bezier(.16,1,.3,1),visibility 0s linear .45s}',
     '.quetzal-frame.quetzal-open{opacity:1;transform:none;visibility:visible;pointer-events:auto;',
     '  transition:opacity .2s ease,transform .45s cubic-bezier(.16,1,.3,1),visibility 0s}',
+    // Phones: a sheet from the bottom, full width, leaving a strip of the page
+    // in view above it so it still reads as this site's assistant. !important
+    // because the desktop size is set inline on the frame.
+    '@media (max-width:640px){.quetzal-frame{left:0!important;right:0!important;bottom:0!important;width:100%!important;',
+    '  height:calc(100vh - 56px)!important;height:calc(100dvh - 56px)!important;border-radius:20px 20px 0 0!important;transform-origin:50% 100%}}',
     '@media (prefers-reduced-motion:reduce){.quetzal-frame,.quetzal-launcher{transition:none}}'
   ].join('');
   document.head.appendChild(style);
