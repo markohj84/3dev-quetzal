@@ -48,8 +48,8 @@ export default AssistantConfig.parse({
         title: '¿Te contactamos?',
         subtitle: 'Déjanos tu nombre y WhatsApp y el equipo te escribe.',
         submit: 'Quiero que me contacten',
-        done: 'Datos recibidos: el equipo te escribe por WhatsApp.',
-        button: 'Prefiero agendar ahora',
+        done: 'Te escribiremos por WhatsApp.',
+        button: 'También puedes agendar tu llamada',
       },
     },
     whatsapp: {
