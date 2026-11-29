@@ -44,11 +44,11 @@ export default AssistantConfig.parse({
         'Quiero saber más',
       ],
       bookingForm: {
-        title: 'Agenda tu llamada de 30 minutos',
-        subtitle: 'Déjanos tu nombre y WhatsApp, y elige tu horario.',
-        submit: 'Elegir horario',
-        done: 'Datos recibidos: el equipo ya puede contactarte.',
-        button: 'Abrir el calendario',
+        title: '¿Te contactamos?',
+        subtitle: 'Déjanos tu nombre y WhatsApp y el equipo te escribe.',
+        submit: 'Quiero que me contacten',
+        done: 'Datos recibidos: el equipo te escribe por WhatsApp.',
+        button: 'Prefiero agendar ahora',
       },
     },
     whatsapp: {

@@ -269,7 +269,12 @@ body{
 .bf-legal a{color:inherit}
 .bf-done{display:flex; flex-direction:column; gap:var(--s-3)}
 .bf-ok{display:flex; gap:var(--s-2); align-items:flex-start; margin:0; font-size:14px; line-height:1.5; color:var(--bf-text)}
-.bf-fallback{font-size:13px; color:var(--bf-muted); text-decoration:underline}
+.bf-alt{
+  font:inherit; font-size:14px; font-weight:600; text-align:center; text-decoration:none;
+  background:transparent; color:var(--bf-text);
+  border:1px solid var(--bf-border); border-radius:var(--bf-radius); padding:var(--s-3) var(--s-4);
+}
+.bf-alt:hover{border-color:var(--bf-accent)}
 .bf-ok svg{flex-shrink:0; width:20px; height:20px; color:var(--bf-accent)}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 </style>
@@ -361,15 +366,6 @@ function bookingCard(){
     fieldError(form.email, emailOk ? '' : 'Revisa tu correo.'); if(!emailOk) ok = false;
     if(!ok){ form.querySelector('[aria-invalid="true"]').focus(); return; }
 
-    // One tap: the tab opens now, inside the click (browsers block it after the
-    // request), and goes to the prefilled calendar once the details are saved.
-    const tab = window.open('', '_blank');
-    if(tab){
-      tab.opener = null;
-      try{ tab.document.title = 'Abriendo el calendario…'; tab.document.body.textContent = 'Abriendo el calendario…'; }catch(_){}
-    }
-    const closeTab = function(){ if(tab) tab.close(); };
-
     submitBtn.disabled = true;
     let data;
     try{
@@ -378,11 +374,10 @@ function bookingCard(){
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId: sessionId, form: email ? { nombre: nombre, whatsapp: whatsapp, email: email } : { nombre: nombre, whatsapp: whatsapp } }),
       });
-      if(res.status === 400){ closeTab(); fieldError(form.whatsapp, 'Revisa tus datos e intenta de nuevo.'); submitBtn.disabled = false; return; }
+      if(res.status === 400){ fieldError(form.whatsapp, 'Revisa tus datos e intenta de nuevo.'); submitBtn.disabled = false; return; }
       if(!res.ok) throw new Error('bad status ' + res.status);
       data = await res.json();
     }catch(err){
-      closeTab();
       fieldError(form.whatsapp, 'No pude enviar tus datos. Intenta de nuevo en unos segundos.');
       submitBtn.disabled = false;
       return;
@@ -392,17 +387,13 @@ function bookingCard(){
     done.className = 'bf-done';
     done.innerHTML = '<p class="bf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span></span></p>';
     done.querySelector('span').textContent = data.text;
-    const url = data.booking && /^https:\/\//.test(data.booking.url) ? data.booking.url : null;
-    if(url && tab) tab.location.href = url;
-    else closeTab();
-    if(url){
-      // Opened: a quiet fallback link. Blocked: the main button.
+    if(data.booking && /^https:\/\//.test(data.booking.url)){
       const go = document.createElement('a');
-      go.className = tab ? 'bf-fallback' : 'bf-submit bf-go';
-      go.href = url;
+      go.className = 'bf-alt';
+      go.href = data.booking.url;
       go.target = '_blank';
       go.rel = 'noopener noreferrer';
-      go.textContent = tab ? '¿No se abrió? ' + data.booking.label : data.booking.label;
+      go.textContent = data.booking.label;
       done.appendChild(go);
     }
     card.replaceChildren(done);
