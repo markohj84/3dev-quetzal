@@ -46,7 +46,7 @@ export default AssistantConfig.parse({
       ],
       bookingForm: {
         title: '¿Te contactamos?',
-        subtitle: 'Déjanos tu nombre y WhatsApp y el equipo te escribe.',
+        subtitle: 'Con tu nombre y WhatsApp basta: nosotros te escribimos.',
         submit: 'Quiero que me contacten',
         done: 'Te escribiremos por WhatsApp.',
         button: 'También puedes agendar tu llamada',
