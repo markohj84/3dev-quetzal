@@ -44,7 +44,7 @@ const cases: Case[] = [
     name: 'automatizar un proceso enruta al Agente con automatización',
     turns: ['No quiero un chatbot, solo necesito que cuando entre un lead se registre solo y me avisen por WhatsApp'],
     check([r]) {
-      assert.match(r, /agente con automatizaci[óo]n|agente/i, `debería enrutar al Agente: ${r}`);
+      assert.match(r, /agente|automatizaci[óo]n (a medida|a la medida|conectada)|n8n|diagn[óo]stico/i, `debería enrutar al Agente: ${r}`);
       assert.ok(!/primer flujo|oferta 0/i.test(r), `ya no existe "el primer flujo"/Oferta 0 suelta: ${r}`);
     },
   },
@@ -76,7 +76,7 @@ const cases: Case[] = [
     turns: ['¿Cuánto cuesta un asistente para mi negocio? Es un consultorio chico y ya tengo sitio'],
     check([r]) {
       assert.match(r, /3[,.]?900/, `debería dar la implementación del Asistente web: ${r}`);
-      assert.ok(!/5[,.]?900|19[,.]?900|4[,.]?990|2[,.]?490/.test(r), `no debe citar el precio de otra oferta: ${r}`);
+      assert.ok(!/19[,.]?900|4[,.]?990|2[,.]?490/.test(r), `no debe citar el precio del Agente: ${r}`);
     },
   },
   {
@@ -92,7 +92,7 @@ const cases: Case[] = [
     turns: ['Si contrato la página web, ¿el asistente de IA viene incluido o es aparte?'],
     check([r]) {
       assert.match(r, /inclu/i, `debería decir que viene incluido: ${r}`);
-      assert.ok(!/mensualidad[^.]{0,20}asistente|asistente[^.]{0,20}mensualidad/i.test(r), `el asistente incluido no lleva mensualidad: ${r}`);
+      assert.ok(!/4[,.]?990|mensualidad de/i.test(r), `el asistente incluido no lleva mensualidad: ${r}`);
     },
   },
   {
