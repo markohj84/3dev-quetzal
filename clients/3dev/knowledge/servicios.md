@@ -1,27 +1,15 @@
-# Servicios y alcance
+# Qué ofrece 3dev
 
-3dev tiene dos líneas activas para negocios: sitios web con paquetes de precio cerrado, y automatización e inteligencia artificial con la escalera de ofertas de Quetzal. El negocio entra por la que resuelve su necesidad de hoy y puede sumar la otra después.
+Dos cosas, que se combinan: **sitios web** y **asistentes de inteligencia artificial**. Cada paquete web trae un asistente incluido, y el asistente también se vende solo. El negocio entra por lo que resuelve su necesidad de hoy y suma lo demás después. Además, para empresas que lo necesitan, 3dev toma proyectos integrados de marca, producto e IA.
 
 ## Sitios web
 
-Tres paquetes con alcance, precio y tiempo de entrega cerrados: Web Esencial, Web Completa y Tienda en línea. Incluyen hospedaje y dominio el primer año. El detalle y los precios viven en `sitios-web.md`.
+Tres paquetes con alcance, precio y entrega cerrados: Web Esencial (Oferta 1), Web Completa (Oferta 2) y Tienda en línea, que queda fuera de la escalera. Incluyen hospedaje y dominio el primer año, y un asistente de IA sin mensualidad. El detalle y los precios viven en `sitios-web.md`.
 
-## La escalera de ofertas de IA
+## Asistentes de IA (Quetzal)
 
-La línea de automatización e IA de 3dev: una escalera de tres ofertas de automatización e inteligencia artificial para negocios. Cada peldaño resuelve un dolor mayor que el anterior — desde un flujo automatizado puntual (Oferta 0), pasando por una landing con un asistente que responde y agenda, en web o también en WhatsApp (Oferta 1 — Quetzal / Local y Quetzal / Local + WhatsApp), hasta un asistente que además actúa sobre el negocio (Oferta 2 — Quetzal / Flujos). El detalle de cada oferta y sus precios vive en `ofertas.md`.
+Tres niveles, explicados en `ofertas.md`: el **Asistente web** (Chatbot Quetzal), que responde, agenda y avisa; el **Asistente WhatsApp**, que suma ese canal; y el **Agente con automatización**, que además actúa sobre el negocio con una automatización conectada. El asistente y el agente no son lo mismo: el asistente contesta, el agente contesta y hace. Por eso el agente es el único con mensualidad.
 
-## Proyectos integrados
+## Estudio integrado
 
-Para negocios que además necesitan marca y producto digital completo, 3dev también opera como estudio integrado (Proyecto integrado Brand · Product · AI): marca, producto e inteligencia artificial juntos, diseñados al mismo tiempo. No tiene precio publicado: el alcance y el precio se definen en la primera conversación.
-
-Se habla de él cuando la persona lo elige, pregunta directo por un proyecto integral o describe algo que claramente lo pide — nunca como parte de una respuesta general sobre precio de los sitios web o de las soluciones de IA.
-
-## Proyectos por separado
-
-3dev toma proyectos de una sola capa del estudio integrado (solo marca, solo producto, o solo inteligencia artificial) cuando la empresa ya tiene resuelto el resto. Se evalúan caso por caso.
-
-## Qué no hace 3dev
-
-- Marketing digital y manejo de redes sociales.
-- Soporte técnico de productos que 3dev no construyó.
-- Prometer "IA ilimitada" en ninguna oferta: cada una tiene volumen incluido y política de excedentes, definida en la llamada.
+El **Proyecto integrado Brand · Product · AI**: marca, producto e IA diseñados juntos, para empresas que necesitan ese alcance. Sin precio publicado: el alcance y el precio se definen en la primera conversación. No se ofrece por iniciativa propia; se menciona cuando el prospecto lo pide o describe algo que claramente lo requiere.

@@ -241,7 +241,7 @@ en la config. Con `<PREFIJO>__NOTIFY_WEBHOOK_SECRET` lleva
 reintentos: con n8n caído, ese evento se pierde. Las rutas mandan todos los
 avisos (correo, WhatsApp y webhook) con `after()`, después de responder: un
 canal lento no retrasa al asistente. Las automatizaciones a la
-medida de la Oferta 2 se arman en n8n sobre estos eventos, sin tocar este repo.
+medida del Agente con automatización se arman en n8n sobre estos eventos, sin tocar este repo.
 
 ## Alerta de falla
 
@@ -439,16 +439,21 @@ Cal.com con la llave de cada cliente) y detalle por cliente.
 
 ## Hoja de ruta (visión del modelo de negocio, no estado actual)
 
-La oferta activa de 3dev tiene dos líneas: paquetes de sitio web (Web
-Esencial, Web Completa, Tienda en línea — `knowledge/sitios-web.md`) y la
-escalera de IA. Los paquetes web son solo conocimiento: Quetzal los explica,
-no construye sitios. La escalera de IA es Oferta 0
-(automatización puntual, sin chatbot), Oferta 1 "Quetzal / Local"
-(landing + asistente web que agenda; también "Local + WhatsApp") y Oferta 2 "Quetzal / Flujos" (el asistente + automatización
-real) — reflejada en `clients/3dev/knowledge/` y `voice.md`. Eso ya está
-implementado y probado.
+La oferta activa de 3dev (catálogo v3.0.0 en `clients/3dev/offer.lock.json`)
+son dos cosas que se combinan: paquetes de sitio web (Web Esencial, Web
+Completa, Tienda en línea — `knowledge/sitios-web.md`) y asistentes de IA. Los
+paquetes web son solo conocimiento: Quetzal los explica, no construye sitios,
+pero cada paquete incluye un asistente. Los asistentes son el Asistente web
+(Chatbot Quetzal: responde, agenda y avisa), el Asistente WhatsApp (lo mismo
+más WhatsApp) y el Agente con automatización (un agente que además actúa, con
+una automatización conectada) — reflejados en `clients/3dev/knowledge/` y
+`voice.md`. Todo es pago único salvo el Agente, que lleva mensualidad. Los
+nombres anteriores (Oferta 0 "el primer flujo", Quetzal / Local, Local +
+WhatsApp, Quetzal / Flujos) ya no son oferta; los clientes que los contrataron
+los conservan en su carpeta. Regla clave de cara al cliente: el asistente
+contesta, el agente contesta y actúa (ver `knowledge/ofertas.md`).
 
-**Oferta 2 ("que actúe") está completa:** captura leads, agenda dentro del
+**El Agente con automatización ("que actúe") está completo:** captura leads, agenda dentro del
 chat (Cal.com), avisa por correo y WhatsApp, da seguimiento automático y
 consulta un catálogo en vivo (Google Sheet). Conectar sistemas propios del
 cliente (POS, expedientes, saldos) sigue siendo automatización a la medida:

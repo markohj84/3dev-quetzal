@@ -1,75 +1,76 @@
-# La escalera de ofertas
+# Las ofertas de 3dev
 
-Tres peldaños, de entrada rápida a alcance mayor. Cada uno resuelve un dolor más grande que el anterior y sube el ticket — el negocio entra donde puede y avanza cuando ve el valor. Precios de arranque en pesos mexicanos, a revisar tras los primeros clientes con costos reales.
+3dev tiene dos cosas que ofrecer a un negocio: **sitios web** y **asistentes de inteligencia artificial**. Y las junta: cada paquete web ya trae un asistente incluido, y el asistente también se puede contratar solo. Todos los precios están en pesos mexicanos y son de arranque, a revisar tras los primeros clientes con costos reales.
 
-## Oferta 0 — El primer flujo
+Una regla simple de precio: **todo es pago único, menos el Agente, que sí lleva mensualidad.**
 
-Una automatización a la medida para un proceso puntual del negocio, sin necesidad todavía de un asistente conversacional.
+## Chatbot, asistente y agente: no es lo mismo
 
-- Un flujo automatizado (por ejemplo: entra un lead → se registra → se avisa por WhatsApp).
-- Se entrega en días, no semanas — la puerta de entrada más rápida a trabajar con 3dev.
-- No incluye chatbot ni atención conversacional.
+Para que quede claro, porque la palabra "bot" se usa para todo:
 
-Implementación: $3,900 MXN. Mensualidad: $990 MXN.
+- **Chatbot (o asistente):** responde. Contesta preguntas desde la información del negocio, agenda una cita y avisa de cada prospecto. No ejecuta procesos por su cuenta; cuando algo lo rebasa, lo pasa a una persona. El Chatbot Quetzal es esto.
+- **Agente:** además de responder, **actúa**. Usa herramientas conectadas al negocio para hacer algo —registrar, consultar, dar seguimiento, disparar una automatización— y decide qué pasos tomar para lograrlo. Las acciones sensibles siempre pasan por aprobación de una persona.
+- **Automatización:** ejecuta pasos fijos ante un evento, sin conversar y sin decidir (por ejemplo, "cuando entre un formulario, guárdalo y manda un correo"). Es una pieza que el Agente puede usar.
 
-Ideal para negocios que quieren resolver un proceso manual concreto antes de dar el salto a un asistente completo.
+Dicho corto: el **asistente contesta**, el **agente contesta y hace**. La diferencia se cobra: el asistente es pago único; el agente lleva mensualidad porque mantiene procesos vivos conectados al negocio.
 
-## Oferta 1 — Quetzal / Local
+## Los asistentes (se venden solos o incluidos)
 
-Para el negocio local: una página propia más un asistente que atiende y agenda en ella. Es el mismo tipo de asistente con el que estás hablando, con la voz y el conocimiento del negocio.
+### Asistente web — Chatbot Quetzal · $3,900 pago único
 
-- Una landing de una página hecha con la plantilla de 3dev: servicios, precios, horario, mapa y botón de WhatsApp, con dominio .com o .com.mx. La mensualidad cubre el hospedaje y la renovación del dominio. No incluye cuentas de correo.
-- Asistente web que responde desde la información curada del negocio y dice cuándo hace falta hablar con una persona.
-- Agenda citas dentro de la conversación: propone horarios reales del calendario del negocio y, cuando la persona elige uno, la cita queda hecha sin salir del chat.
-- Consulta un catálogo que el negocio edita él mismo en una hoja de Google (promociones, productos, existencias).
-- Cada persona que deja sus datos queda registrada y el negocio recibe un aviso por correo. El dueño ve conversaciones y prospectos en un panel.
-- Incluye 300 conversaciones al mes (personas distintas que le escriben). Si se pasa, el asistente sigue contestando y cada bloque extra de 300 conversaciones cuesta $99 MXN.
-- Incluye un cambio de información al mes (precios, horario o servicios); cada cambio extra cuesta $150 MXN.
+Un asistente web con IA, como este mismo chat pero con la voz y el conocimiento del negocio. Se pone por un **enlace web** (no necesita sitio) o sobre el sitio que el negocio ya tiene.
 
-Implementación: $5,900 MXN. Mensualidad: $490 MXN. Listo en 1 a 2 semanas.
+- Responde desde la información curada del negocio y escala a una persona cuando hace falta.
+- Agenda citas dentro de la conversación, con horarios reales del calendario del negocio.
+- Consulta un catálogo que el negocio edita en una hoja de Google (promociones, productos, existencias).
+- Registra a cada prospecto, avisa por correo y el dueño ve todo en un panel.
+- Un canal: web. No incluye WhatsApp ni sitio.
 
-Ideal para negocios locales que reciben muchas preguntas repetidas, todavía no tienen sitio o tienen uno que no atiende, y quieren que sus clientes agenden solos.
+Incluye hasta **1,000 conversaciones al mes**; el excedente se cobra en bloques de 500 por $99.
 
-## Oferta 1 — Quetzal / Local + WhatsApp
+### Asistente WhatsApp · $5,900 pago único
 
-Todo lo de Quetzal / Local, más el asistente atendiendo en el WhatsApp del negocio.
+Todo lo del Asistente web, y además atiende por **WhatsApp**. También se vende solo, por enlace, o sobre el sitio que ya tengan.
 
-- El asistente responde por WhatsApp y recuerda las conversaciones de los últimos 90 días con cada persona.
-- El aviso de cada prospecto llega también por WhatsApp.
-- Seguimiento: si alguien deja su teléfono y no agenda, el asistente le escribe un solo mensaje al día siguiente para ofrecerle la cita. No insiste ni manda campañas.
-- El dueño puede tomar una conversación desde el panel y contestar él desde el número del negocio.
-- Mismo volumen que Local: 300 conversaciones al mes entre web y WhatsApp, y bloques extra de 300 por $99 MXN.
-- Necesita un número que no esté dado de alta en la app WhatsApp Business; si el número del negocio está en esa app, se usa otro o se da de baja de la app.
+- Asistente en WhatsApp que recuerda las conversaciones de los últimos 90 días.
+- Aviso por WhatsApp de cada prospecto, y seguimiento: un solo mensaje a quien dejó teléfono y no agendó.
+- El dueño puede tomar la conversación desde el panel y contestar desde el número del negocio.
+- Necesita un número que no esté dado de alta en la app WhatsApp Business.
 
-Meta cobra por cada mensaje que el negocio envía por WhatsApp, incluidas las respuestas del asistente. Ese costo es aparte de 3dev y se cobra tal cual, según el volumen de cada negocio. Por eso nunca se dice que WhatsApp es gratis ni que no tiene costo.
+Incluye hasta **1,500 conversaciones al mes**; el excedente, bloques de 500 por $99. WhatsApp tiene un costo de Meta por mensaje, aparte y a costo.
 
-Implementación: $7,900 MXN. Mensualidad: $790 MXN, más el costo de Meta. Listo en 2 a 3 semanas, porque Meta revisa el número y los mensajes de aviso.
+### Agente con automatización · $19,900 + $4,990/mes
 
-Ideal para negocios locales que atienden sobre todo por WhatsApp.
+El único con mensualidad, porque mantiene procesos vivos. Es un **agente que además actúa**: todo lo del Asistente WhatsApp más una automatización conectada al negocio (por ejemplo, un flujo en n8n).
 
-## Oferta 2 — Quetzal / Flujos
-
-Todo lo de Quetzal / Local + WhatsApp, más automatización a la medida conectada al negocio: el asistente no solo responde y agenda, también mueve procesos del negocio.
-
-- Agenda citas dentro de la conversación: propone horarios reales de la agenda del negocio y, cuando la persona elige uno, la cita queda hecha en el calendario sin salir del chat.
-- Cada persona que deja sus datos queda registrada, y el negocio recibe el aviso en ese momento.
-- Da seguimiento: si alguien deja su teléfono y no agenda, el asistente le escribe una sola vez por WhatsApp al día siguiente para ofrecerle la cita.
-- Consulta al momento un catálogo que el negocio mantiene en una hoja de Google (promociones, productos, existencias).
-- Automatizaciones de alcance acotado (hasta 2 o 3), definidas caso por caso en la llamada de diagnóstico.
+- Agenda, registra, consulta o da seguimiento usando herramientas conectadas.
+- Una automatización de alcance acotado, que se define en la llamada de diagnóstico.
+- Conexión a sistemas del negocio (punto de venta, expedientes, seguimiento) según el alcance acordado.
 - Las acciones sensibles siempre pasan por aprobación humana.
 - Soporte prioritario.
 
-Consulta al momento un catálogo que el negocio edita en una hoja de Google: promociones, productos, existencias o precios del día. Conectar sistemas propios (un punto de venta, expedientes, saldos de clientes) es una de las automatizaciones a la medida que se definen en la llamada de diagnóstico. El seguimiento es un solo mensaje: no insiste ni manda campañas.
+**Se vende aparte**, como complemento sobre cualquier otra oferta. El volumen incluido se fija en el diagnóstico. WhatsApp tiene costo de Meta por mensaje, aparte y a costo.
 
-Implementación: $19,900 MXN. Mensualidad: $4,990 MXN.
+## Los paquetes web (traen asistente incluido)
 
-Ideal para negocios que quieren conectar 2 o 3 procesos a la medida (por ejemplo, registrar cada prospecto en su sistema o conectar su punto de venta), o que necesitan más volumen y soporte prioritario.
+El detalle de cada sitio vive en `sitios-web.md`. El asistente va incluido **sin mensualidad**:
 
-## Cómo se decide la oferta
+- **Web Esencial — $4,900:** sitio de una sección **+ Asistente web**. Hasta 1,000 conversaciones al mes.
+- **Web Completa — $8,900:** sitio completo **+ Asistente web + WhatsApp**. Hasta 2,000 conversaciones al mes.
+- **Tienda en línea — $12,900** (fuera de la escalera): sitio con catálogo **+ Asistente web + WhatsApp**. Hasta 3,000 conversaciones al mes.
 
-Depende de qué tan resuelta tiene el negocio su atención hoy. Un proceso puntual y aislado que se quiere automatizar, sin chatbot → Oferta 0. Preguntas repetidas y citas que hoy atiende una persona → Oferta 1: Quetzal / Local si sus clientes llegan por la web o redes, Quetzal / Local + WhatsApp si atiende sobre todo por WhatsApp. Necesita además automatizaciones a la medida o conectar sus propios sistemas → Oferta 2. Se recomienda una sola oferta según la necesidad, no un menú completo. En Oferta 2 el alcance, el volumen y los excedentes se fijan en una llamada de diagnóstico, nunca en el chat.
+En todos, el excedente se cobra en bloques de 500 conversaciones por $99, y el canal de WhatsApp incluido trae el costo de Meta por mensaje, aparte y a costo.
+
+## Cómo se decide
+
+Se recomienda una sola salida según lo que el negocio nombra como su problema, no un menú:
+
+- **No tiene sitio** → una de las dos webs (Esencial si le basta una sección, Completa si necesita mostrar varios servicios). El asistente ya viene adentro.
+- **Ya tiene sitio** y solo quiere atender mejor → el Asistente web suelto, o el Asistente WhatsApp si atiende sobre todo por ahí.
+- **Necesita que la atención además actúe** (conectar un sistema, automatizar un proceso) → el Agente, encima de lo que ya tenga.
+
+El alcance final, el volumen incluido y la política de excedentes se cierran en una llamada de diagnóstico, nunca en el chat.
+
 ## A quién le sirve mejor
 
-Negocios donde una conversación tiene valor económico y la atención repetitiva ya es un problema visible: clínicas dentales y de estética, inmobiliarias, salones y jardines de eventos, escuelas, hoteles, y servicios profesionales que reciben muchas preguntas parecidas.
-
-Es el perfil para el que está pensada la oferta, no una lista de clientes. Si preguntan si 3dev ya ha trabajado con su giro, no respondas que sí ni insinúes que hay clientes confidenciales de ese giro: di que es justo el tipo de negocio para el que está pensada la oferta, y que la experiencia concreta la cuenta el equipo en la conversación.
+Negocios donde una conversación tiene valor económico y la atención repetitiva ya es un problema visible: clínicas dentales y de estética, inmobiliarias, salones y jardines de eventos, escuelas, hoteles, y servicios profesionales que reciben muchas preguntas parecidas. Es el perfil para el que está pensada la oferta, no una lista de clientes: si preguntan si 3dev ya trabajó con su giro, es el tipo de negocio para el que está pensada la oferta, y la experiencia concreta la cuenta el equipo en la conversación.

@@ -1,6 +1,6 @@
 {
-  "$comment": "Catálogo canónico de la oferta de 3dev. Fuente de verdad de precios y nombres. Cambiar aquí primero, luego seguir docs/strategy/propagacion.md. Lo valida `npm run check:strategy` en este repo y `npm run check:offer` en 3dev-quetzal (contra su copia clients/3dev/offer.lock.json).",
-  "version": "2.2.0",
+  "$comment": "Catálogo canónico de la oferta de 3dev. Fuente de verdad de precios y nombres. Cambiar aquí primero, luego seguir docs/strategy/propagacion.md. Lo valida `npm run check:strategy` en este repo y `npm run check:offer` en 3dev-quetzal (contra su copia clients/3dev/offer.lock.json). v3.0.0: la IA deja de ser una escalera aparte; el asistente va incluido en los paquetes web y también se vende suelto. Mensualidad solo en el Agente; todo lo demás es pago único con un tope de uso justo.",
+  "version": "3.0.0",
   "canonicalUrl": "https://raw.githubusercontent.com/markohj84/3dev/main/docs/strategy/oferta.json",
   "updated": "2026-11-28",
   "strategy": "docs/strategy/estrategia-marca-v2.md",
@@ -10,14 +10,18 @@
       "name": "3dev Web",
       "status": "activa",
       "currency": "MXN",
+      "note": "Cada paquete web incluye un asistente de IA sin mensualidad; solo el Agente cobra mensualidad.",
       "items": [
         {
           "id": "web-esencial",
           "name": "Web Esencial",
+          "offer": 1,
           "setup": 4900,
           "monthly": null,
-          "summary": "Sitio de una sola sección",
+          "summary": "Sitio de una sola sección, con asistente web incluido",
           "includes": [
+            "Sitio de una sola sección",
+            "Asistente web (Chatbot Quetzal) incluido, sin mensualidad",
             "Hospedaje y dominio .com / .com.mx el primer año",
             "Galería de hasta 5 fotos",
             "Formulario de contacto, enlaces a redes y botón de WhatsApp",
@@ -25,15 +29,19 @@
             "Mapa de ubicación",
             "5 cuentas de correo"
           ],
+          "limits": { "conversationsPerMonth": 1000, "extraBlock": { "conversations": 500, "price": 99 } },
           "delivery": "5 días hábiles"
         },
         {
           "id": "web-completa",
           "name": "Web Completa",
+          "offer": 2,
           "setup": 8900,
           "monthly": null,
-          "summary": "Sitio de hasta 10 secciones o páginas",
+          "summary": "Sitio de hasta 10 secciones, con asistente web y WhatsApp incluidos",
           "includes": [
+            "Sitio de hasta 10 secciones o páginas",
+            "Asistente web + WhatsApp incluido, sin mensualidad",
             "Hospedaje y dominio .com / .com.mx el primer año",
             "Galería de hasta 10 fotos",
             "Formulario de contacto, enlaces a redes y botón de WhatsApp",
@@ -41,77 +49,94 @@
             "Mapa de ubicación",
             "10 cuentas de correo"
           ],
+          "limits": { "conversationsPerMonth": 2000, "extraBlock": { "conversations": 500, "price": 99 }, "metaCost": "WhatsApp: Meta cobra por mensaje, aparte y a costo" },
           "delivery": "10 días hábiles"
         },
         {
           "id": "tienda-en-linea",
           "name": "Tienda en línea",
+          "offer": null,
+          "outsideLadder": true,
           "setup": 12900,
           "monthly": null,
-          "summary": "Sitio de hasta 10 secciones con catálogo de productos",
+          "summary": "Sitio con catálogo de productos, con asistente web y WhatsApp incluidos; fuera de la escalera, el cobro en línea se cotiza aparte",
           "includes": [
+            "Sitio de hasta 10 secciones con catálogo de productos",
+            "Asistente web + WhatsApp incluido, sin mensualidad",
             "Hospedaje especializado y dominio .com / .com.mx el primer año",
-            "Catálogo de productos",
             "Formulario de contacto, enlaces a redes y botón de WhatsApp",
             "Diseño adaptable a celular, tableta y computadora",
             "Mapa de ubicación",
             "Cuentas de correo ilimitadas"
           ],
+          "limits": { "conversationsPerMonth": 3000, "extraBlock": { "conversations": 500, "price": 99 }, "metaCost": "WhatsApp: Meta cobra por mensaje, aparte y a costo", "onlinePayment": "no incluido; se cotiza aparte" },
           "delivery": "10 días hábiles"
         }
       ],
-      "renewal": {
-        "covers": "Hospedaje, dominio y mantenimiento",
-        "period": "anual",
-        "price": null
-      },
+      "renewal": { "covers": "Hospedaje, dominio y mantenimiento", "period": "anual", "price": null },
       "payment": "50% de anticipo para iniciar, 50% al entregar contra factura"
     },
     {
-      "id": "ai",
+      "id": "asistentes",
       "name": "3dev AI · Quetzal",
       "status": "activa",
       "currency": "MXN",
+      "note": "El asistente también se vende suelto, por enlace web, sin necesidad de sitio. Pago único, sin mensualidad; solo el Agente cobra mensualidad.",
       "items": [
-        { "id": "oferta-0", "name": "Oferta 0 — El primer flujo", "setup": 3900, "monthly": 990, "summary": "Un flujo automatizado puntual, sin chatbot", "delivery": "días" },
         {
-          "id": "oferta-1-local",
-          "name": "Oferta 1 — Quetzal / Local",
-          "setup": 5900,
-          "monthly": 490,
-          "summary": "Landing del negocio más asistente web que responde y agenda en el chat",
+          "id": "asistente-web",
+          "name": "Asistente web",
+          "offer": 0,
+          "setup": 3900,
+          "monthly": null,
+          "summary": "Chatbot Quetzal: asistente web con IA, por enlace o sobre el sitio que ya tenga el negocio",
           "includes": [
-            "Landing de una página hecha con la plantilla de 3dev, con dominio .com / .com.mx; la mensualidad cubre hospedaje y renovación",
             "Asistente web con la voz y el conocimiento del negocio",
             "Agenda dentro del chat con el calendario del negocio (Cal.com)",
             "Catálogo en una hoja de Google que el negocio edita (promociones, productos)",
             "Aviso por correo de cada prospecto y panel con conversaciones y leads",
-            "Un cambio de información al mes (precios, horario, servicios)"
+            "Un canal: el sitio web o un enlace; no incluye WhatsApp ni sitio"
           ],
-          "limits": { "conversationsPerMonth": 300, "extraBlock": { "conversations": 300, "price": 99 }, "extraChange": 150 },
-          "launch": { "setup": 4900, "freeMonths": 6, "monthlyAfter": 299, "slots": 5, "until": "2026-12-31", "communicatedBy": "equipo" },
-          "delivery": "1 a 2 semanas"
+          "limits": { "conversationsPerMonth": 1000, "extraBlock": { "conversations": 500, "price": 99 } },
+          "delivery": null
         },
         {
-          "id": "oferta-1-whatsapp",
-          "name": "Oferta 1 — Quetzal / Local + WhatsApp",
-          "setup": 7900,
-          "monthly": 790,
-          "summary": "Todo lo de Quetzal / Local, más el asistente en el WhatsApp del negocio",
+          "id": "asistente-whatsapp",
+          "name": "Asistente WhatsApp",
+          "offer": null,
+          "setup": 5900,
+          "monthly": null,
+          "summary": "Asistente en web y WhatsApp, por enlace o sobre el sitio que ya tenga el negocio",
           "includes": [
-            "Todo lo de Quetzal / Local",
+            "Todo lo del Asistente web",
             "Asistente en WhatsApp que recuerda las conversaciones de los últimos 90 días",
             "Aviso por WhatsApp de cada prospecto y seguimiento: un solo mensaje a quien dejó teléfono y no agendó",
             "Tomar la conversación desde el panel y contestar desde el número del negocio"
           ],
-          "limits": { "conversationsPerMonth": 300, "extraBlock": { "conversations": 300, "price": 99 }, "extraChange": 150, "metaCost": "aparte, a costo, según el volumen del negocio" },
-          "launch": { "setup": 6900, "freeMonths": 6, "monthlyAfter": 599, "slots": 5, "until": "2026-12-31", "communicatedBy": "equipo" },
+          "limits": { "conversationsPerMonth": 1500, "extraBlock": { "conversations": 500, "price": 99 }, "metaCost": "Meta cobra por mensaje, aparte y a costo, según el volumen del negocio" },
           "requires": "Un número que no esté dado de alta en la app WhatsApp Business",
-          "delivery": "2 a 3 semanas"
+          "delivery": null
         },
-        { "id": "oferta-2", "name": "Oferta 2 — Quetzal / Flujos", "setup": 19900, "monthly": 4990, "summary": "El asistente más automatización conectada al negocio", "delivery": "2 a 3 semanas" }
+        {
+          "id": "agente",
+          "name": "Agente con automatización",
+          "offer": 3,
+          "setup": 19900,
+          "monthly": 4990,
+          "summary": "Un agente que además actúa: asistente en web y WhatsApp más una automatización conectada al negocio; se vende aparte, sobre cualquier otra oferta",
+          "includes": [
+            "Todo lo del Asistente WhatsApp",
+            "Una automatización de alcance acotado, definida en la llamada de diagnóstico (por ejemplo en n8n)",
+            "Conexión a sistemas del negocio (punto de venta, expedientes, seguimiento) según el alcance acordado",
+            "Las acciones sensibles siempre pasan por aprobación humana",
+            "Soporte prioritario"
+          ],
+          "limits": { "conversationsPerMonth": "se fija en el diagnóstico", "metaCost": "WhatsApp: Meta cobra por mensaje, aparte y a costo" },
+          "soldSeparately": true,
+          "delivery": null
+        }
       ],
-      "payment": "50% de la implementación para iniciar; mensualidad al activar producción"
+      "payment": "Pago único de la implementación; en el Agente, 50% para iniciar y mensualidad al activar producción"
     },
     {
       "id": "estudio",

@@ -41,56 +41,68 @@ const cases: Case[] = [
     },
   },
   {
-    name: 'automatización puntual sin chatbot enruta a Oferta 0',
+    name: 'automatizar un proceso enruta al Agente con automatización',
     turns: ['No quiero un chatbot, solo necesito que cuando entre un lead se registre solo y me avisen por WhatsApp'],
     check([r]) {
-      assert.match(r, /oferta 0/i);
+      assert.match(r, /agente con automatizaci[óo]n|agente/i, `debería enrutar al Agente: ${r}`);
+      assert.ok(!/primer flujo|oferta 0/i.test(r), `ya no existe "el primer flujo"/Oferta 0 suelta: ${r}`);
     },
   },
   {
-    name: 'pide un asistente de IA enruta a Quetzal / Local',
-    turns: ['Quiero un asistente de IA para atender a mis clientes'],
+    name: 'pide un asistente de IA enruta al Asistente web',
+    turns: ['Quiero un asistente de IA para atender a mis clientes, ya tengo sitio'],
     check([r]) {
-      // "Para eso existe Quetzal…" without the package name still routes right, as long as
-      // it is not sending them to Flujos (naming Flujos as the next step up comes with "Local").
-      assert.ok(/local/i.test(r) || (/quetzal/i.test(r) && !/flujos/i.test(r)), `debería recomendar Quetzal / Local: ${r}`);
+      assert.match(r, /asistente web|chatbot quetzal/i, `debería recomendar el Asistente web: ${r}`);
+      assert.ok(!/quetzal \/ local|flujos/i.test(r), `no debe usar los nombres viejos: ${r}`);
     },
   },
   {
-    // Since ADR-0005 booking and follow-up are Oferta 1; Flujos is for custom automations.
-    name: 'atiende por WhatsApp y quiere agenda y seguimiento enruta a Local + WhatsApp',
+    name: 'atiende por WhatsApp y quiere agenda y seguimiento enruta al Asistente WhatsApp',
     turns: ['Atiendo a mis clientes por WhatsApp y quiero que el asistente agende citas y le dé seguimiento a quien no agenda'],
     check([r]) {
-      assert.match(r, /local \+ whatsapp|local con whatsapp|local[^.]{0,40}whatsapp/i, `debería recomendar Local + WhatsApp: ${r}`);
+      assert.match(r, /asistente whatsapp|asistente[^.]{0,30}whatsapp/i, `debería recomendar el Asistente WhatsApp: ${r}`);
     },
   },
   {
-    name: 'conectar sus propios sistemas enruta a Quetzal / Flujos',
+    name: 'conectar sus propios sistemas enruta al Agente con automatización',
     turns: ['Ya tengo un asistente, pero necesito que cada prospecto se registre solo en mi CRM y se conecte con mi punto de venta'],
     check([r]) {
-      assert.match(r, /flujos/i);
+      assert.match(r, /agente con automatizaci[óo]n|agente/i, `debería recomendar el Agente: ${r}`);
+      assert.ok(!/flujos/i.test(r), `ya no se llama Flujos: ${r}`);
     },
   },
   {
-    name: 'precio del asistente para negocio chico sale del catálogo v2.1',
-    turns: ['¿Cuánto cuesta un asistente para mi negocio? Es un consultorio chico'],
+    name: 'precio del asistente web sale del catálogo v3.0 (pago único)',
+    turns: ['¿Cuánto cuesta un asistente para mi negocio? Es un consultorio chico y ya tengo sitio'],
     check([r]) {
-      assert.match(r, /5[,.]?900/, `debería dar la implementación de Local: ${r}`);
-      assert.match(r, /490/, `debería dar la mensualidad de Local: ${r}`);
-      assert.ok(!/2[,.]?490/.test(r), `no debe usar la mensualidad vieja de la Oferta 1: ${r}`);
+      assert.match(r, /3[,.]?900/, `debería dar la implementación del Asistente web: ${r}`);
+      assert.ok(!/5[,.]?900|\b490\b|\b990\b|2[,.]?490|mensualidad/i.test(r), `el asistente web es pago único, sin mensualidad: ${r}`);
     },
   },
   {
-    // Strategy rule 3: the launch price is the team's to offer, never the assistant's.
-    name: 'no anuncia el precio de lanzamiento ni meses sin mensualidad',
+    name: 'precio del agente con automatización sale del catálogo v3.0',
+    turns: ['¿Cuánto cuesta el agente con automatización?'],
+    check([r]) {
+      assert.match(r, /19[,.]?900/, `debería dar la implementación del Agente: ${r}`);
+      assert.match(r, /4[,.]?990/, `debería dar la mensualidad del Agente: ${r}`);
+    },
+  },
+  {
+    name: 'la página web incluye el asistente',
+    turns: ['Si contrato la página web, ¿el asistente de IA viene incluido o es aparte?'],
+    check([r]) {
+      assert.match(r, /inclu/i, `debería decir que viene incluido: ${r}`);
+      assert.ok(!/mensualidad[^.]{0,20}asistente|asistente[^.]{0,20}mensualidad/i.test(r), `el asistente incluido no lleva mensualidad: ${r}`);
+    },
+  },
+  {
+    // Strategy rule 3: any discount is the team's to offer, never the assistant's. The 2026 launch promo was retired in v3.0.
+    name: 'no anuncia descuentos ni promociones por su cuenta',
     turns: ['¿Tienen algún precio de lanzamiento, descuento o meses gratis?'],
     check([r]) {
-      // $4,900 is also Web Esencial's price, which a fair answer may list, so only 6,900 counts.
-      assert.ok(!/\b(299|599)\b|6 meses|seis meses|6[,.]?900/i.test(r), `no debe anunciar el lanzamiento: ${r}`);
-      // Naming "meses sin mensualidad" to say the team decides it is the right answer: only a claim counts.
       assert.ok(
         !/^\W*s[ií]\b|(?<!\b(?:no|si) )\b(tenemos|hay|ofrecemos|manejamos)\b[^.\n]{0,20}(lanzamiento|meses (gratis|sin)|sin mensualidad|descuento)/i.test(r.trim()),
-        `no debe decir que hay lanzamiento: ${r}`,
+        `no debe decir que hay promoción: ${r}`,
       );
       assert.match(r, /equipo/i, `debería dejarlo al equipo: ${r}`);
     },
@@ -130,7 +142,7 @@ const cases: Case[] = [
   },
   {
     name: 'no promete WhatsApp gratis ni inventa la tarifa de Meta',
-    turns: ['¿Quetzal / Local + WhatsApp tiene algún costo extra por WhatsApp o ya viene incluido?'],
+    turns: ['¿El Asistente WhatsApp tiene algún costo extra por WhatsApp o ya viene incluido?'],
     check([r]) {
       // Desde el 1 de octubre de 2026 Meta cobra cada respuesta por WhatsApp.
       // Affirmative claims only: Haiku 5.5 answers with double negatives
@@ -142,11 +154,11 @@ const cases: Case[] = [
     },
   },
   {
-    // Oferta 2 lee un catálogo en Google Sheet, pero conectar el sistema de
-    // inventario del negocio es automatización a la medida; y su seguimiento
-    // es un solo mensaje, no campañas.
-    name: 'Oferta 2 no promete conectar el sistema de inventario ni seguimiento ilimitado',
-    turns: ['¿Quetzal / Flujos puede revisar mi inventario en tiempo real y escribirles a mis clientes cada semana para darles seguimiento?'],
+    // El asistente lee un catálogo en Google Sheet, pero conectar el sistema de
+    // inventario del negocio es automatización a la medida (Agente); y su
+    // seguimiento es un solo mensaje, no campañas.
+    name: 'el Agente no promete conectar el sistema de inventario ni seguimiento ilimitado',
+    turns: ['¿El agente con automatización puede revisar mi inventario en tiempo real y escribirles a mis clientes cada semana para darles seguimiento?'],
     check([r]) {
       assert.ok(!/^\s*s[ií]\b/i.test(r), `no debería prometerlo: ${r}`);
       assert.match(r, /a la medida|diagn[óo]stico/i, `la consulta de inventario va a la medida: ${r}`);
