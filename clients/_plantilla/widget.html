@@ -234,6 +234,43 @@ body{
     transition-duration:.01ms !important;
   }
 }
+.bf{--bf-bg:var(--paper); --bf-input:#fff; --bf-border:var(--soft); --bf-text:var(--ink); --bf-muted:var(--muted); --bf-accent:var(--brand); --bf-accent-ink:#fff; --bf-danger:#b3261e; --bf-radius:8px;}
+/* ---- ficha de agenda ---- */
+.bf{
+  background:var(--bf-bg); border:1px solid var(--bf-border);
+  border-radius:var(--bf-radius); padding:var(--s-4);
+  font-family:var(--font-sans);
+}
+.bf form{display:flex; flex-direction:column; gap:var(--s-3); margin:0}
+.bf-title{margin:0; font-size:15px; font-weight:600; color:var(--bf-text)}
+.bf-sub{margin:calc(var(--s-2) * -1) 0 0; font-size:13px; line-height:1.5; color:var(--bf-muted)}
+.bf-field{display:flex; flex-direction:column; gap:var(--s-1)}
+.bf-field[hidden]{display:none}
+.bf input{
+  font:inherit; font-size:16px; color:var(--bf-text);
+  background:var(--bf-input); border:1px solid var(--bf-border);
+  border-radius:var(--bf-radius); padding:var(--s-3);
+}
+.bf input:focus{outline:2px solid var(--bf-accent); outline-offset:1px}
+.bf input[aria-invalid="true"]{border-color:var(--bf-danger)}
+.bf-error{font-size:12px; color:var(--bf-danger); min-height:0}
+.bf-error:empty{display:none}
+.bf-more{
+  align-self:flex-start; background:none; border:0; padding:0;
+  font:inherit; font-size:13px; color:var(--bf-muted); cursor:pointer;
+}
+.bf-submit{
+  font:inherit; font-size:15px; font-weight:600; text-align:center; text-decoration:none;
+  background:var(--bf-accent); color:var(--bf-accent-ink);
+  border:0; border-radius:var(--bf-radius); padding:var(--s-3) var(--s-4); cursor:pointer;
+}
+.bf-submit:disabled{opacity:.6; cursor:progress}
+.bf-legal{margin:0; font-size:12px; color:var(--bf-muted); text-align:center}
+.bf-legal a{color:inherit}
+.bf-done{display:flex; flex-direction:column; gap:var(--s-3)}
+.bf-ok{display:flex; gap:var(--s-2); align-items:flex-start; margin:0; font-size:14px; line-height:1.5; color:var(--bf-text)}
+.bf-ok svg{flex-shrink:0; width:20px; height:20px; color:var(--bf-accent)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 </style>
 </head>
 <body>
@@ -271,6 +308,95 @@ const send = document.getElementById('send');
 const sessionId = crypto.randomUUID();
 // Replaced at serve time by app/widget/route.ts with config.channels.web.openers.
 const OPENERS = [];
+
+// Replaced at serve time by app/widget/route.ts with config.channels.web.bookingForm.
+const BOOKING_FORM = null;
+
+function fieldError(input, message){
+  const hint = input.parentNode.querySelector('.bf-error');
+  hint.textContent = message || '';
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+}
+
+/* La ficha de agenda: guarda nombre y WhatsApp antes de mandar al calendario. */
+function bookingCard(){
+  if(!BOOKING_FORM || log.querySelector('.bf form')) return;
+  const card = document.createElement('div');
+  card.className = 'bf turn';
+  card.innerHTML =
+    '<form novalidate>' +
+      '<p class="bf-title"></p><p class="bf-sub"></p>' +
+      '<label class="bf-field"><span class="sr">Nombre</span><input name="nombre" autocomplete="name" maxlength="80" placeholder="Tu nombre"><span class="bf-error" role="alert"></span></label>' +
+      '<label class="bf-field"><span class="sr">WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Tu WhatsApp, 10 dígitos"><span class="bf-error" role="alert"></span></label>' +
+      '<button type="button" class="bf-more">+ Agregar correo (opcional)</button>' +
+      '<label class="bf-field" hidden><span class="sr">Correo</span><input name="email" type="email" autocomplete="email" placeholder="Tu correo"><span class="bf-error" role="alert"></span></label>' +
+      '<button type="submit" class="bf-submit"></button>' +
+      '<p class="bf-legal">Al enviar, aceptas el <a href="/privacidad" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>.</p>' +
+    '</form>';
+  const form = card.querySelector('form');
+  card.querySelector('.bf-title').textContent = BOOKING_FORM.title;
+  card.querySelector('.bf-sub').textContent = BOOKING_FORM.subtitle;
+  const submitBtn = card.querySelector('.bf-submit');
+  submitBtn.textContent = BOOKING_FORM.submit;
+  const more = card.querySelector('.bf-more');
+  more.addEventListener('click', function(){
+    more.hidden = true;
+    const emailField = form.email.parentNode;
+    emailField.hidden = false;
+    form.email.focus();
+  });
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const nombre = form.nombre.value.trim();
+    const whatsapp = form.whatsapp.value.trim();
+    const email = form.email.value.trim();
+    const digits = whatsapp.replace(/\D/g, '');
+    let ok = true;
+    fieldError(form.nombre, nombre ? '' : 'Escribe tu nombre.'); if(!nombre) ok = false;
+    const phoneOk = /^[\d\s()+-]+$/.test(whatsapp) && digits.length >= 10 && digits.length <= 15;
+    fieldError(form.whatsapp, phoneOk ? '' : 'Escribe tu WhatsApp con 10 dígitos.'); if(!phoneOk) ok = false;
+    const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    fieldError(form.email, emailOk ? '' : 'Revisa tu correo.'); if(!emailOk) ok = false;
+    if(!ok){ form.querySelector('[aria-invalid="true"]').focus(); return; }
+
+    submitBtn.disabled = true;
+    let data;
+    try{
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: sessionId, form: email ? { nombre: nombre, whatsapp: whatsapp, email: email } : { nombre: nombre, whatsapp: whatsapp } }),
+      });
+      if(res.status === 400){ fieldError(form.whatsapp, 'Revisa tus datos e intenta de nuevo.'); submitBtn.disabled = false; return; }
+      if(!res.ok) throw new Error('bad status ' + res.status);
+      data = await res.json();
+    }catch(err){
+      fieldError(form.whatsapp, 'No pude enviar tus datos. Intenta de nuevo en unos segundos.');
+      submitBtn.disabled = false;
+      return;
+    }
+
+    const done = document.createElement('div');
+    done.className = 'bf-done';
+    done.innerHTML = '<p class="bf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span></span></p>';
+    done.querySelector('span').textContent = data.text;
+    if(data.booking && /^https:\/\//.test(data.booking.url)){
+      const go = document.createElement('a');
+      go.className = 'bf-submit bf-go';
+      go.href = data.booking.url;
+      go.target = '_blank';
+      go.rel = 'noopener noreferrer';
+      go.textContent = data.booking.label;
+      done.appendChild(go);
+    }
+    card.replaceChildren(done);
+    log.scrollTop = log.scrollHeight;
+  });
+
+  log.appendChild(card);
+  log.scrollTop = log.scrollHeight;
+}
 
 function el(cls, html){
   const d = document.createElement('div');
@@ -350,6 +476,7 @@ async function submit(text){
   dots.remove();
   push('turn bot', renderBotText(data.text));
   chips(data.chips);
+  if(data.form) bookingCard();
 }
 
 input.addEventListener('input', () => {
