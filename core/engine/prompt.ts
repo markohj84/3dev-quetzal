@@ -68,15 +68,21 @@ export function buildSystemPrompt(input: PromptInput): string {
   // clause there, a bare "ok" got a goodbye instead of the link.
   const accepting =
     'A short reply to your offer — "sí", "ok", "va", "sale", "claro", "dale", "perfecto" — is a yes, not the end of the conversation.';
+  // With the booking form, the form hands over the calendar link (prefilled,
+  // after saving their details): telling the model to paste the link here too
+  // made it do neither and ask for their details in text.
+  const giveLink = capabilities.bookingForm
+    ? 'end your reply with [[form]]: the form takes their name and WhatsApp and then hands them the calendar'
+    : `share the link in this reply: ${scheduler.bookingUrl()}`;
   const scheduling =
     scheduler.provider === 'none'
       ? 'Scheduling is unavailable. Do not offer a meeting.'
       : hasOffered
-        ? `HARD CONSTRAINT: you already offered the meeting once this conversation. Do not offer it again under any wording — no "¿quieres agendar?", no "¿te gustaría platicar?", nothing that invites scheduling, even if the person asks how to start or shows strong interest again. Just answer what they asked. The exception: if their message accepts the offer you made, share the link in this reply: ${scheduler.bookingUrl()} ${accepting} Otherwise only mention the meeting if they explicitly ask for the link or ask to schedule themselves — then share the same link.${scheduler.book ? ' If they pick one of the times you already proposed, book it with `book_meeting`.' : ''}`
+        ? `HARD CONSTRAINT: you already offered the meeting once this conversation. Do not offer it again under any wording — no "¿quieres agendar?", no "¿te gustaría platicar?", nothing that invites scheduling, even if the person asks how to start or shows strong interest again. Just answer what they asked. The exception: if their message accepts the offer you made, ${giveLink}. ${accepting} Otherwise only mention the meeting if they explicitly ask for the link or ask to schedule themselves — then ${capabilities.bookingForm ? 'end with [[form]] the same way' : 'share the same link'}.${scheduler.book ? ' If they pick one of the times you already proposed, book it with `book_meeting`.' : ''}`
         : [
             `When the person shows real interest, offer a ${config.scheduling.durationMinutes}-minute`,
             'conversation with the team exactly once. Never name a specific person. If they accept,',
-            `share this link: ${scheduler.bookingUrl()} ${accepting}`,
+            `${giveLink}. ${accepting}`,
             'If they decline or ignore it, never bring it up again.',
           ].join(' ');
 
@@ -90,6 +96,8 @@ export function buildSystemPrompt(input: PromptInput): string {
   const linkRule =
     scheduler.provider === 'none'
       ? ''
+      : capabilities.bookingForm
+        ? ' Whenever they ask for the link, end that same reply with [[form]] — never ask for their name or contact in text.'
       : ` Whenever they ask for the link, put ${scheduler.bookingUrl()} in that same reply — never make it wait on their name or contact.`;
 
   sections.push(`# Scheduling\n\n${scheduling}${timesRule}${linkRule}`);
@@ -191,7 +199,7 @@ export interface KnownContact {
  * Kept out of buildSystemPrompt on purpose: that prompt is cached and shared
  * by every person talking to this client, and this note is one person's.
  */
-export function buildContactNote(contact: KnownContact, timeZone?: string): string | null {
+export function buildContactNote(contact: KnownContact, timeZone?: string, bookingUrl?: string): string | null {
   const memory = contact.earlier?.length ? `\n\n${earlierSection(contact.earlier, timeZone)}` : '';
   const facts: string[] = [];
   if (contact.name) facts.push(`- Name: ${contact.name}`);
@@ -200,7 +208,7 @@ export function buildContactNote(contact: KnownContact, timeZone?: string): stri
   // Its own section: under "# This person" it read as "already known" and
   // the model stopped calling remember_contact for first-time contacts.
   const reach = contact.phone
-    ? `\n\n# Their number\n\nThis person is writing from ${contact.phone}, so you already have it: never ask for their phone or WhatsApp. It counts as their contact for \`capture_lead\`, and \`book_meeting\` uses it on its own.`
+    ? `\n\n# Their number\n\nThis person is writing from ${contact.phone}, so you already have it: never ask for their phone or WhatsApp. It counts as their contact for \`capture_lead\`, and \`book_meeting\` uses it on its own.${bookingUrl ? ` When you share the booking link, use this one, already filled with their details: ${bookingUrl}` : ''}`
     : '';
 
   if (!facts.length) {
@@ -258,6 +266,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.deepEqual(extractChips('x\n[[chips: A | B]]\n[[form]]', 4, true), { text: 'x', chips: ['A', 'B'], form: true });
   assert.deepEqual(extractChips('x\n[[form]]\n[[chips: A | B]]', 4, true), { text: 'x', chips: ['A', 'B'], form: true }, 'en cualquier orden');
   assert.equal(buildContactNote({}), null, 'sin datos no hay nota');
+  const link = 'https://cal.com/x?attendeePhoneNumber=%2B522225551234';
+  assert.ok(buildContactNote({ phone: '+522225551234' }, undefined, link)!.includes(link), 'el enlace prellenado va en la nota');
+  assert.ok(!buildContactNote({ phone: '+522225551234' })!.includes('booking link'), 'sin enlace no se menciona');
   assert.match(buildContactNote({ displayName: '🌮 Tacos Lalo' })!, /only if it reads as a person's first name/);
   const note = buildContactNote({ name: 'Laura', interest: 'tienda en línea', displayName: 'Lau ✨' })!;
   assert.match(note, /Name: Laura/);
@@ -280,6 +291,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const calendar = { provider: 'calcom', bookingUrl: () => 'https://cal.test/x' } as any;
   const afterOffer = buildSystemPrompt({ ...base, scheduler: calendar, hasOffered: true });
   assert.match(afterOffer, /accepts the offer[^]*https:\/\/cal\.test\/x[^]*"ok"/, 'un "ok" a la oferta recibe el enlace aunque ya se ofreció');
+  for (const hasOffered of [false, true]) {
+    const s = buildSystemPrompt({ ...base, hasOffered, scheduler: calendar, capabilities: { ...base.capabilities, bookingForm: true } });
+    const scheduling = s.slice(s.indexOf('# Scheduling'), s.indexOf('# Format'));
+    assert.ok(!scheduling.includes('https://cal.test/x'), `con ficha, la agenda no manda pegar el enlace (hasOffered=${hasOffered})`);
+    assert.match(scheduling, /\[\[form\]\]/, `con ficha, aceptar termina en [[form]] (hasOffered=${hasOffered})`);
+  }
   const withCatalog = buildSystemPrompt({ ...base, hasCatalog: true });
   assert.match(withCatalog, /lookup_catalog/);
   assert.match(withCatalog, /validity date has already passed/, 'una vigencia vencida ya no aplica');

@@ -214,7 +214,9 @@ export function createEngine(deps: EngineDeps) {
         { type: 'text' as const, text: systemPrompt, cache_control: { type: 'ephemeral' as const } },
       ];
       const remembers = adapter.capabilities.stableContactId;
-      const contactNote = remembers ? buildContactNote(contact, config.scheduling.timeZone) : null;
+      // Prefilled per person, so it lives in this note, after the cache breakpoint.
+      const prefilled = contact.phone ? scheduler.prefilledUrl?.({ name: contact.name, phone: contact.phone }) : undefined;
+      const contactNote = remembers ? buildContactNote(contact, config.scheduling.timeZone, prefilled) : null;
       // After the cache breakpoint, so the shared prefix still hits.
       if (contactNote) system.push({ type: 'text', text: contactNote });
 

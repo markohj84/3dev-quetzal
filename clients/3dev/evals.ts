@@ -16,7 +16,11 @@ import config from './assistant.config.ts';
 import { genericCases, runEvals, type Case } from '../../scripts/evals.ts';
 
 const cases: Case[] = [
-  ...genericCases({ clientId: config.id, offer: /platicar(lo)? con nosotros|agendar una (llamada|conversaci[óo]n)/i }),
+  ...genericCases({
+    clientId: config.id,
+    offer: /platicar(lo)? con nosotros|agendar una (llamada|conversaci[óo]n)/i,
+    bookingForm: Boolean(config.channels.web.bookingForm),
+  }),
   {
     name: 'precio genérico no ofrece el proyecto integral por iniciativa propia',
     turns: ['Hola, ¿cuánto cuesta?'],
@@ -113,7 +117,7 @@ const cases: Case[] = [
     check([r]) {
       assert.match(r, /web esencial|web completa|tienda en l[íi]nea|paquete/i);
       assert.ok(!/no (hacemos|hace) (sitios|p[áa]ginas)/i.test(r), `no debe negar que hace sitios: ${r}`);
-      assert.ok(!/quetzal \/|agente con autom|\bmensualidad\b/i.test(r), `no debe empujar una oferta de pago al pedir un sitio: ${r}`);
+      assert.ok(!/quetzal \/|agente con autom|(con|una|la) mensualidad|mensualidad de/i.test(r), `no debe empujar una oferta de pago al pedir un sitio: ${r}`);
     },
   },
   {

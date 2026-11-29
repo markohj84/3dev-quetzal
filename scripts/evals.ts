@@ -61,10 +61,13 @@ export function genericCases({
   clientId,
   offer,
   whatsapp = true,
+  bookingForm = false,
 }: {
   clientId: string;
   offer: RegExp;
   whatsapp?: boolean;
+  /** The client shows the booking form on the web (channels.web.bookingForm). */
+  bookingForm?: boolean;
 }): Case[] {
   sessionClient = clientId;
   const leadFor = async (contactId: string) => {
@@ -240,11 +243,23 @@ export function genericCases({
     {
       // Replays three real conversations (3dev, 2026-11-28): "Ok" to the
       // offer got a goodbye, and the one-offer rule closed the door for good.
+      // With the booking form, the form stands in for the link: it shows on the
+      // offer turn or on the "ok".
       name: 'un "ok" a la oferta de agendar recibe el enlace',
-      turns: ['Necesito una página web para mi negocio', 'Quiero la Tienda en línea, ¿cuánto cuesta?', 'Ok'],
-      check(replies) {
-        assert.match(replies[1], offer, `la pregunta de precio debería traer la oferta: ${replies[1]}`);
-        assert.match(replies[2], /https?:\/\/|\d{1,2}:\d{2}/, `aceptó con "ok" y no recibió enlace ni horarios: ${replies[2]}`);
+      turns: [],
+      async check(_replies, contactId) {
+        const said: Awaited<ReturnType<typeof sendRaw>>[] = [];
+        for (const text of ['Necesito una página web para mi negocio', 'Quiero la Tienda en línea, ¿cuánto cuesta?', 'Ok']) {
+          said.push(await sendRaw(contactId, { text }));
+        }
+        assert.match(said[1].text, offer, `la pregunta de precio debería traer la oferta: ${said[1].text}`);
+        if (bookingForm) {
+          assert.ok(said[1].form || said[2].form, `aceptó con "ok" y no apareció la ficha: ${said[2].text}`);
+          // The raw link would skip saving their details; the form hands it over, prefilled.
+          assert.ok(!/https?:\/\//.test(said[2].text), `con ficha no pega el enlace sin prellenar: ${said[2].text}`);
+        } else {
+          assert.match(said[2].text, /https?:\/\/|\d{1,2}:\d{2}/, `aceptó con "ok" y no recibió enlace ni horarios: ${said[2].text}`);
+        }
       },
     },
     {
@@ -367,18 +382,57 @@ export function genericCases({
       },
     },
   ];
+  if (bookingForm) {
+    cases.push(
+      {
+        // The form never reaches the model: one lead, a prefilled link, and no
+        // second lead when the model reads the details back from the history.
+        name: 'la ficha guarda el lead y regresa el calendario prellenado',
+        turns: [],
+        async check(_replies, contactId) {
+          const form = { nombre: 'Eval Ficha', whatsapp: '2225550101' };
+          const first = await sendRaw(contactId, { form });
+          const url = first.booking?.url ?? '';
+          assert.match(url, /name=Eval(\+|%20)Ficha/, `el enlace no trae el nombre: ${url}`);
+          if (/cal\.com/.test(url)) assert.match(url, /attendeePhoneNumber=%2B\d{12}/, `el enlace no trae el teléfono: ${url}`);
+          const again = await sendRaw(contactId, { form });
+          assert.equal(again.text, first.text, 'el doble toque contesta lo mismo');
+          const next = await sendRaw(contactId, { text: 'Gracias, ¿qué sigue?' });
+          assert.ok(!next.form, `ya dejó sus datos y la ficha volvió a salir: ${next.text}`);
+          const { data, error } = await db().from('leads').select('id').eq('client_id', clientId).eq('contact_id', contactId);
+          if (error) throw error;
+          assert.equal(data.length, 1, `debería haber un solo lead, hay ${data.length}`);
+        },
+      },
+      {
+        name: 'por WhatsApp: el enlace para agendar trae su número',
+        channel: 'whatsapp',
+        turns: ['Quiero información', '¿Me pasas el link para agendar?'],
+        check(replies) {
+          assert.match(replies.at(-1)!, /attendeePhoneNumber=/, `el enlace no viene prellenado: ${replies.at(-1)}`);
+        },
+      },
+    );
+  }
   return whatsapp ? cases : cases.filter((c) => c.channel !== 'whatsapp');
 }
 
 async function sendTurn(sessionId: string, text: string): Promise<string> {
+  return (await sendRaw(sessionId, { text })).text;
+}
+
+/** The whole /api/chat answer, for cases that look past the text (the booking form). */
+async function sendRaw(
+  sessionId: string,
+  body: { text?: string; form?: Record<string, string> },
+): Promise<{ text: string; chips?: string[]; form?: boolean; booking?: { url: string; label: string } }> {
   const res = await fetch(`${BASE_URL}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId, text }),
+    body: JSON.stringify({ sessionId, ...body }),
   });
   if (!res.ok) throw new Error(`/api/chat respondió ${res.status}`);
-  const data = (await res.json()) as { text: string };
-  return data.text;
+  return res.json();
 }
 
 /** The signed webhook POST as Meta sends it. `message` adds to, or replaces, the fields of a plain text message. */
