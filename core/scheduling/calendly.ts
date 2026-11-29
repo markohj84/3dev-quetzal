@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import type { Scheduler } from './types.ts';
+import { withPrefill, type Scheduler } from './types.ts';
 
 export interface CalendlyOptions {
   /** Personal access token. Without it the scheduler only hands over the link. */
@@ -33,7 +33,11 @@ const MIN_GAP_MS = 3 * 60 * 60 * 1000;
 export function createCalendlyScheduler(url: string, opts: CalendlyOptions = {}): Scheduler {
   const { token, eventTypeUri, timeZone = 'UTC', locale = 'es-MX', earliestHour, latestHour } = opts;
 
-  const scheduler: Scheduler = { provider: 'calendly', bookingUrl: () => url };
+  const scheduler: Scheduler = {
+    provider: 'calendly',
+    bookingUrl: () => url,
+    prefilledUrl: (a) => withPrefill(url, a, { name: 'name', email: 'email' }),
+  };
 
   if (!token || !eventTypeUri) return scheduler;
 
@@ -126,6 +130,13 @@ export function describeSlot(iso: string, locale: string, timeZone: string): str
 
 // Self-check: `node core/scheduling/calendly.ts`
 if (import.meta.url === `file://${process.argv[1]}`) {
+  {
+    const cy = createCalendlyScheduler('https://calendly.com/x/30min');
+    const u = new URL(cy.prefilledUrl!({ name: 'Ana & José', phone: '+522225551234', email: 'ana@x.mx' }));
+    assert.equal(u.searchParams.get('name'), 'Ana & José');
+    assert.equal(u.searchParams.get('email'), 'ana@x.mx');
+    assert.equal(u.searchParams.has('attendeePhoneNumber'), false, 'Calendly no prellena teléfono');
+  }
   const TZ = 'America/Mexico_City';
 
   // Nine consecutive half hours across two days, as Calendly actually returns them.

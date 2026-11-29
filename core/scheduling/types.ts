@@ -7,6 +7,12 @@ export interface Scheduler {
   /** A link the prospect can open to pick a time. */
   bookingUrl(): string;
   /**
+   * The same link with what we already know filled in, so picking a time is
+   * one step. Built by the server, never by the model. Optional: without it,
+   * callers fall back to bookingUrl().
+   */
+  prefilledUrl?(attendee: PrefillAttendee): string;
+  /**
    * Real open times, already worded for the person reading them. Optional:
    * a provider that cannot report availability simply omits it, and the
    * engine falls back to handing over the link.
@@ -56,6 +62,23 @@ export interface SlotPick {
   day: number;
   /** "HH:MM", 24h, in the business's timezone. */
   time: string;
+}
+
+export interface PrefillAttendee {
+  name?: string;
+  email?: string;
+  /** Already international, e.g. +522221234567: the scheduler does not normalize. */
+  phone?: string;
+}
+
+/** Fills only the fields that have a value; `params` maps each field to the provider's query name. */
+export function withPrefill(url: string, attendee: PrefillAttendee, params: Partial<Record<keyof PrefillAttendee, string>>): string {
+  const u = new URL(url);
+  for (const [field, name] of Object.entries(params) as [keyof PrefillAttendee, string][]) {
+    const value = attendee[field]?.trim();
+    if (value) u.searchParams.set(name, value);
+  }
+  return u.toString();
 }
 
 export interface Attendee {

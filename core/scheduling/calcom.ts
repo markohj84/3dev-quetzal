@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import type { Scheduler, SlotPick, UpcomingBooking } from './types.ts';
+import { withPrefill, type Scheduler, type SlotPick, type UpcomingBooking } from './types.ts';
 import { describeSlot, spreadAcrossDays, withinHours } from './calendly.ts';
 
 export interface CalcomOptions {
@@ -27,7 +27,13 @@ const TIMEOUT_MS = 8_000;
 export function createCalcomScheduler(url: string, opts: CalcomOptions = {}): Scheduler {
   const { apiKey, eventTypeId, timeZone = 'UTC', locale = 'es-MX', earliestHour, latestHour } = opts;
 
-  const scheduler: Scheduler = { provider: 'calcom', bookingUrl: () => url, dashboardUrl: 'https://app.cal.com/bookings/upcoming' };
+  const scheduler: Scheduler = {
+    provider: 'calcom',
+    bookingUrl: () => url,
+    // attendeePhoneNumber is the booking field the event requires (see missingField).
+    prefilledUrl: (a) => withPrefill(url, a, { name: 'name', email: 'email', phone: 'attendeePhoneNumber' }),
+    dashboardUrl: 'https://app.cal.com/bookings/upcoming',
+  };
   if (!apiKey || !eventTypeId) return scheduler;
 
   async function openSlots(days: number): Promise<string[]> {
@@ -203,6 +209,15 @@ export function phonesFromBookings(bookings: CalcomBooking[], since: Date): stri
 
 // Self-check: `node core/scheduling/calcom.ts`
 if (import.meta.url === `file://${process.argv[1]}`) {
+  {
+    const cal = createCalcomScheduler('https://cal.com/x/30min');
+    const u = new URL(cal.prefilledUrl!({ name: 'Ana & José', phone: '+522225551234', email: 'ana@x.mx' }));
+    assert.equal(u.origin + u.pathname, 'https://cal.com/x/30min');
+    assert.equal(u.searchParams.get('name'), 'Ana & José');
+    assert.equal(u.searchParams.get('attendeePhoneNumber'), '+522225551234');
+    assert.equal(u.searchParams.get('email'), 'ana@x.mx');
+    assert.equal(new URL(cal.prefilledUrl!({ name: 'Ana' })).searchParams.has('email'), false, 'sin correo no va el parámetro');
+  }
   const TZ = 'America/Mexico_City';
 
   // 15:00Z is 9:00 in Mexico City (UTC-6, no DST since 2022).
