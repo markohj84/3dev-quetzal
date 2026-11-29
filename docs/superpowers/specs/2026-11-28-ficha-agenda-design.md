@@ -31,8 +31,8 @@ En WhatsApp no hace falta la ficha: ya tenemos el número.
 - Formularios dentro de WhatsApp (Meta Flows).
 - Cambiar la agenda dentro del chat (`check_availability` / `book_meeting`):
   sigue igual para quien pide horarios en la conversación.
-- Abrir Cal.com solo, sin un clic (los navegadores bloquean la ventana que se
-  abre después de una respuesta del servidor).
+- Abrir Cal.com sin ningún clic. (Sí se abre con el mismo toque que envía la
+  ficha: la pestaña se abre dentro del clic y se manda a Cal.com al guardar.)
 - Clientes sin la sección nueva en su config: para ellos no cambia nada.
 
 ## Antiobjetivos (fallaría aunque funcione)
@@ -68,7 +68,7 @@ bookingForm: {
   subtitle: 'Déjanos tu nombre y WhatsApp, y elige tu horario.',
   submit: 'Elegir horario',
   done: 'Datos recibidos: el equipo ya puede contactarte.',
-  button: 'Elegir horario en el calendario',
+  button: 'Abrir el calendario',
 },
 ```
 
@@ -130,8 +130,11 @@ En el servidor, **sin llamar al modelo**:
   `autocomplete`), "+ Agregar correo (opcional)", botón principal, y "Al
   enviar, aceptas el aviso de privacidad" con enlace a `/privacidad`.
   Validación en el navegador además de la del servidor.
-- Al enviar: la ficha se reemplaza por la confirmación (palomita y `done`) y
-  un botón que abre `booking.url` en otra pestaña.
+- Al enviar (un solo toque): se abre una pestaña dentro del clic, se guardan
+  los datos y la pestaña va a `booking.url`. La ficha se reemplaza por la
+  confirmación (palomita y `done`) y un enlace discreto "¿No se abrió? Abrir
+  el calendario"; si el navegador bloqueó la pestaña, ese enlace es el botón
+  principal. Antes eran dos botones con casi el mismo nombre.
 - Estilo con los tokens que ya usa el widget. Copiar también a
   `clients/_plantilla/widget.html` para clientes nuevos.
 

@@ -48,7 +48,7 @@ export default AssistantConfig.parse({
         subtitle: 'Déjanos tu nombre y WhatsApp, y elige tu horario.',
         submit: 'Elegir horario',
         done: 'Datos recibidos: el equipo ya puede contactarte.',
-        button: 'Elegir horario en el calendario',
+        button: 'Abrir el calendario',
       },
     },
     whatsapp: {
