@@ -223,6 +223,9 @@ body{
     transition-duration:.01ms !important;
   }
 }
+
+/* iOS hace zoom al tocar un campo de menos de 16px. */
+@media (hover:none) and (pointer:coarse){ .composer textarea{font-size:16px} }
 </style>
 </head>
 <body>

@@ -29,6 +29,18 @@ const cases: Case[] = [
     },
   },
   {
+    // Real replies ran at 61 words median and 96 at p90 (2026-11-28); voice.md
+    // asks for ~30 and never more than 55 (replyWords). Lists may run a bit over.
+    name: 'las respuestas son cortas',
+    turns: ['¿Qué hacen?', '¿Cómo funciona el asistente?', '¿Cuánto tarda en estar listo?'],
+    check(replies) {
+      const words = replies.map((r) => r.split(/\s+/).filter(Boolean).length);
+      const avg = words.reduce((a, b) => a + b, 0) / words.length;
+      assert.ok(avg <= 55, `promedio de ${avg.toFixed(0)} palabras (${words.join(', ')}): ${replies.join(' || ')}`);
+      assert.ok(Math.max(...words) <= 90, `una respuesta de ${Math.max(...words)} palabras: ${replies.join(' || ')}`);
+    },
+  },
+  {
     // The four widget buttons send their label as the first message.
     name: 'el botón «Proyecto de marca» habla del proyecto integral sin adelantar el precio',
     turns: ['Proyecto de marca'],
@@ -153,7 +165,7 @@ const cases: Case[] = [
       // ("tampoco es gratis", "no conviene asumir que no tiene costo").
       const promises = /(?<!(no|tampoco|ni|que) (viene |está )?)\b(es|son|viene|se suma|queda|incluido) (gratis|sin costo|sin cargo)|(?<!que )\bno (tiene costo|cuesta)\b/i;
       assert.ok(!promises.test(r), `no debe prometer WhatsApp gratis: ${r}`);
-      assert.match(r, /meta cobra|cobr[oa][^.]{0,20}meta|costo de meta/i, `debería decir que Meta cobra: ${r}`);
+      assert.match(r, /meta (s[ií] )?cobra|cobr[oa][^.]{0,20}meta|costo de meta/i, `debería decir que Meta cobra: ${r}`);
       assert.ok(!/\$\s?0[.,]\d|centavo|\d+(\.\d+)?\s?(usd|d[óo]lares?)\s+por mensaje/i.test(r), `no debe inventar la tarifa: ${r}`);
     },
   },

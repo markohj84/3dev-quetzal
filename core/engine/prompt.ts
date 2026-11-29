@@ -107,6 +107,9 @@ export function buildSystemPrompt(input: PromptInput): string {
       '# Format',
       '',
       `Keep replies under ${Math.floor(capabilities.maxLength * 0.25)} characters.`,
+      ...(config.replyWords
+        ? [`Keep each reply to about ${config.replyWords} words and never more than ${Math.round(config.replyWords * 1.75)}; only a list of named options may run a little longer. Say the essential and ask if they want the detail. Shortening must never cut the next step: the meeting offer when it is due, or sending them to the team for what you cannot answer.`]
+        : []),
       capabilities.maxChips === 0
         ? 'This channel has no quick replies.'
         : `To offer quick replies, end your message with a line like [[chips: Opción 1 | Opción 2]] — at most ${capabilities.maxChips}, a few words each. Use them only when the reply invites a clear choice between named options; never for an open question. The person can always type instead.`,
@@ -285,6 +288,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   };
   assert.ok(!buildSystemPrompt(base).includes('lookup_catalog'), 'sin catálogo no se menciona el tool');
   assert.ok(!buildSystemPrompt(base).includes('[[form]]'), 'sin ficha no se menciona la marca');
+  assert.ok(!/about \d+ words/.test(buildSystemPrompt(base)), 'sin replyWords no hay tope de palabras');
+  const short = buildSystemPrompt({ ...base, config: { ...base.config, replyWords: 40 } });
+  assert.match(short, /about 40 words/);
+  assert.match(short, /never more than 70/);
+  assert.match(short, /never cut the next step/, 'lo corto no se lleva la oferta ni el pase al equipo');
   const withForm = buildSystemPrompt({ ...base, capabilities: { ...base.capabilities, bookingForm: true } });
   assert.match(withForm, /\[\[form\]\]/);
   assert.match(withForm, /do not paste the link/);

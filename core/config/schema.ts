@@ -144,6 +144,12 @@ export const AssistantConfig = z.object({
 
   /** Path, relative to the client directory, of the voice document. */
   voiceFile: z.string().default('voice.md'),
+  /**
+   * Target reply length in words. A length asked for only in voice.md lost to
+   * the engine's character ceiling; set here, it becomes the Format rule.
+   * Absent: only that ceiling applies.
+   */
+  replyWords: z.number().int().min(10).max(200).optional(),
   /** Directory, relative to the client directory, holding the corpus. */
   knowledgeDir: z.string().default('knowledge'),
 

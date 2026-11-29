@@ -289,6 +289,9 @@ body{
 .bf-alt:hover{border-color:var(--bf-accent); background:var(--bf-ring)}
 .bf-alt:focus-visible{outline:2px solid var(--bf-accent); outline-offset:2px}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+/* iOS hace zoom al tocar un campo de menos de 16px. */
+@media (hover:none) and (pointer:coarse){ .composer textarea{font-size:16px} }
 </style>
 </head>
 <body>

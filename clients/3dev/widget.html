@@ -305,6 +305,22 @@ body{
 .bf-alt:hover{border-color:var(--bf-accent); background:var(--bf-ring)}
 .bf-alt:focus-visible{outline:2px solid var(--bf-accent); outline-offset:2px}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+/* Celular y tableta: letra más grande para leer sin acercarse, y 16px en los
+   campos, que es lo mínimo para que iOS no haga zoom al tocarlos. Por ancho no
+   se puede: en escritorio el widget también mide 400px. */
+@media (hover:none) and (pointer:coarse){
+  .turn.bot p{font-size:16px; line-height:1.55}
+  .turn.bot li{font-size:15.5px}
+  .turn.user{font-size:16px}
+  .chip{font-size:15px; padding:10px 14px}
+  .composer textarea{font-size:16px}
+  .bf-sub{font-size:15px}
+  .bf-more{font-size:15px}
+  .bf-ok{font-size:16px}
+  .bf-legal{font-size:13px}
+  .bf-error{font-size:13.5px}
+}
 </style>
 </head>
 <body>

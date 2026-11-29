@@ -13,6 +13,7 @@ const ID = 'quetzal-3dev';
  */
 export default AssistantConfig.parse({
   id: ID,
+  replyWords: 30,
   name: 'Quetzal',
   organization: '3dev',
   locale: 'es-MX',
