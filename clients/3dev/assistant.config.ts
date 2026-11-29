@@ -39,9 +39,9 @@ export default AssistantConfig.parse({
     web: {
       enabled: true,
       openers: [
-        'Página web',
-        'Asistente de IA',
-        'Proyecto de marca',
+        'Quiero una página web',
+        'Quiero un asistente de IA',
+        'Quiero un proyecto de marca',
         'Quiero saber más',
       ],
       bookingForm: {

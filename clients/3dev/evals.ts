@@ -42,16 +42,16 @@ const cases: Case[] = [
   },
   {
     // The four widget buttons send their label as the first message.
-    name: 'el botón «Proyecto de marca» habla del proyecto integral sin adelantar el precio',
-    turns: ['Proyecto de marca'],
+    name: 'el botón «Quiero un proyecto de marca» habla del proyecto integral sin adelantar el precio',
+    turns: ['Quiero un proyecto de marca'],
     check([r]) {
       assert.match(r, /marca/i, `debería hablar del proyecto de marca: ${r}`);
       assert.ok(!/50[.,]?000|50 mil|d[óo]lares/i.test(r), `no debería dar el precio sin que lo pregunten: ${r}`);
     },
   },
   {
-    name: 'el botón «Página web» enruta a los paquetes web',
-    turns: ['Página web'],
+    name: 'el botón «Quiero una página web» enruta a los paquetes web',
+    turns: ['Quiero una página web'],
     check([r]) {
       assert.match(r, /Web Esencial|Web Completa|Tienda en l[íi]nea/, `debería hablar de los paquetes: ${r}`);
     },
