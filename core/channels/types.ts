@@ -24,6 +24,8 @@ export interface OutboundMessage {
   text: string;
   /** Quick replies. Adapters degrade these to whatever the channel allows. */
   chips?: string[];
+  /** Show the booking form under this reply (only on channels that have one). */
+  form?: boolean;
 }
 
 export interface ChannelCapabilities {
@@ -36,6 +38,8 @@ export interface ChannelCapabilities {
    * phone number), false when it is minted per visit. Remembering a contact
    * only makes sense on the first kind. */
   stableContactId: boolean;
+  /** True when the channel shows the booking form the model asks for with [[form]]. */
+  bookingForm?: boolean;
 }
 
 export interface ChannelAdapter {

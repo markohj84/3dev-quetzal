@@ -102,6 +102,9 @@ export function buildSystemPrompt(input: PromptInput): string {
       capabilities.maxChips === 0
         ? 'This channel has no quick replies.'
         : `To offer quick replies, end your message with a line like [[chips: Opción 1 | Opción 2]] — at most ${capabilities.maxChips}, a few words each. Use them only when the reply invites a clear choice between named options; never for an open question. The person can always type instead.`,
+      ...(capabilities.bookingForm
+        ? ['On this channel, a short form for name and WhatsApp appears below your message when you end it with [[form]]. When you offer the meeting, when they accept, or when they ask for the link, end with [[form]] and do not paste the link or ask for their name or phone in text.']
+        : []),
       capabilities.markup === 'whatsapp'
         ? 'No headings, no tables. Put offer names and prices in **bold**. When comparing three or more options, use a short "- " list, one option per line, instead of one long paragraph.'
         : 'Short paragraphs. No headings.',
@@ -223,13 +226,21 @@ export function buildContactNote(contact: KnownContact, timeZone?: string): stri
  * shows the raw marker — and cap the options to what the channel renders;
  * maxChips 0 drops them. Which chips to offer is the model's call, shaped by
  * voice.md and the Format rule; this only parses them. */
-export function extractChips(text: string, maxChips: number): OutboundMessage {
-  const match = text.match(/\s*\[\[chips:([^\]]*)\]\]\s*$/i);
-  if (!match) return { text };
-  const stripped = text.slice(0, match.index).trimEnd();
-  if (maxChips <= 0) return { text: stripped };
-  const chips = match[1].split('|').map((c) => c.trim()).filter(Boolean).slice(0, maxChips);
-  return chips.length ? { text: stripped, chips } : { text: stripped };
+export function extractChips(text: string, maxChips: number, bookingForm = false): OutboundMessage {
+  // [[chips: …]] and [[form]] both trail the reply, in either order.
+  let rest = text;
+  let chipList: string | undefined;
+  let form = false;
+  for (let match; (match = rest.match(/\s*\[\[(chips:[^\]]*|form)\]\]\s*$/i)); ) {
+    if (/^form$/i.test(match[1])) form = true;
+    else chipList = match[1].slice('chips:'.length);
+    rest = rest.slice(0, match.index);
+  }
+  const reply: OutboundMessage = { text: rest.trimEnd() };
+  const chips = (chipList ?? '').split('|').map((c) => c.trim()).filter(Boolean).slice(0, Math.max(0, maxChips));
+  if (chips.length) reply.chips = chips;
+  if (form && bookingForm) reply.form = true;
+  return reply;
 }
 
 // Self-check: `node core/engine/prompt.ts`
@@ -242,6 +253,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal('chips' in extractChips('x\n[[chips: A | B]]', 0), false, 'maxChips 0 quita los botones');
   assert.equal(extractChips('x\n[[chips: A | B]]', 0).text, 'x', 'pero limpia el texto igual');
   assert.equal('chips' in extractChips('x\n[[chips:   ]]', 4), false, 'una marca vacía no deja botones');
+  assert.deepEqual(extractChips('¿Quieres platicarlo? Son treinta minutos.\n[[form]]', 4, true), { text: '¿Quieres platicarlo? Son treinta minutos.', form: true });
+  assert.deepEqual(extractChips('x\n[[form]]', 4, false), { text: 'x' }, 'sin ficha en el canal, la marca solo se quita');
+  assert.deepEqual(extractChips('x\n[[chips: A | B]]\n[[form]]', 4, true), { text: 'x', chips: ['A', 'B'], form: true });
+  assert.deepEqual(extractChips('x\n[[form]]\n[[chips: A | B]]', 4, true), { text: 'x', chips: ['A', 'B'], form: true }, 'en cualquier orden');
   assert.equal(buildContactNote({}), null, 'sin datos no hay nota');
   assert.match(buildContactNote({ displayName: '🌮 Tacos Lalo' })!, /only if it reads as a person's first name/);
   const note = buildContactNote({ name: 'Laura', interest: 'tienda en línea', displayName: 'Lau ✨' })!;
@@ -258,6 +273,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     hasOffered: false,
   };
   assert.ok(!buildSystemPrompt(base).includes('lookup_catalog'), 'sin catálogo no se menciona el tool');
+  assert.ok(!buildSystemPrompt(base).includes('[[form]]'), 'sin ficha no se menciona la marca');
+  const withForm = buildSystemPrompt({ ...base, capabilities: { ...base.capabilities, bookingForm: true } });
+  assert.match(withForm, /\[\[form\]\]/);
+  assert.match(withForm, /do not paste the link/);
   const calendar = { provider: 'calcom', bookingUrl: () => 'https://cal.test/x' } as any;
   const afterOffer = buildSystemPrompt({ ...base, scheduler: calendar, hasOffered: true });
   assert.match(afterOffer, /accepts the offer[^]*https:\/\/cal\.test\/x[^]*"ok"/, 'un "ok" a la oferta recibe el enlace aunque ya se ofreció');

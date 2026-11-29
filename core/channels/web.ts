@@ -18,7 +18,7 @@ function clip(text: string): string {
  * as inline pills. Delivery is a no-op because the HTTP response is the
  * transport — the route returns the reply directly.
  */
-export function createWebAdapter(): ChannelAdapter {
+export function createWebAdapter(opts: { bookingForm?: boolean } = {}): ChannelAdapter {
   return {
     name: 'web',
 
@@ -27,6 +27,7 @@ export function createWebAdapter(): ChannelAdapter {
       maxChips: 4,
       markup: 'html',
       stableContactId: false,
+      bookingForm: Boolean(opts.bookingForm),
     },
 
     parse(payload: unknown): InboundMessage | null {
@@ -46,6 +47,15 @@ export function createWebAdapter(): ChannelAdapter {
   };
 }
 
+/**
+ * Whether the booking form goes under this reply: when the model asked for it
+ * or the offer was just made (in case the model forgot the marker), and never
+ * once the person has left their details.
+ */
+export function showBookingForm(s: { enabled: boolean; modelAsked: boolean; offerJustMade: boolean; contactLeft: boolean }): boolean {
+  return s.enabled && !s.contactLeft && (s.modelAsked || s.offerJustMade);
+}
+
 // Self-check: `node core/channels/web.ts`
 if (import.meta.url === `file://${process.argv[1]}`) {
   const web = createWebAdapter();
@@ -60,5 +70,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(10_000) })?.text.length, 4000, 'un mensaje larguísimo se recorta');
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(3999) + '😀' })?.text, 'a'.repeat(3999), 'el corte no deja medio emoji');
   assert.equal(web.parse({ sessionId: 'x1', text: 'a'.repeat(3998) + '😀' })?.text, 'a'.repeat(3998) + '😀', 'un emoji que cabe entero se queda');
+  assert.equal(createWebAdapter().capabilities.bookingForm, false, 'sin ficha por omisión');
+  assert.equal(createWebAdapter({ bookingForm: true }).capabilities.bookingForm, true);
+  const base = { enabled: true, modelAsked: false, offerJustMade: false, contactLeft: false };
+  assert.equal(showBookingForm({ ...base, modelAsked: true }), true, 'el modelo la pidió');
+  assert.equal(showBookingForm({ ...base, offerJustMade: true }), true, 'el turno de la oferta');
+  assert.equal(showBookingForm(base), false, 'nadie la pidió');
+  assert.equal(showBookingForm({ ...base, modelAsked: true, contactLeft: true }), false, 'ya dejó sus datos');
+  assert.equal(showBookingForm({ ...base, modelAsked: true, enabled: false }), false, 'el cliente no tiene ficha');
   console.log('web.ts self-check passed');
 }

@@ -38,6 +38,8 @@ export interface ConversationState {
   hasOffered: boolean;
   /** When this conversation began; earlier messages are memory, not session. */
   startedAt?: string;
+  /** The person already left name and contact (booking form or capture_lead): no more form. */
+  contactLeft?: boolean;
 }
 
 /** A tool round-trip stays inside one respond() call — the model calls a
@@ -345,7 +347,7 @@ export function createEngine(deps: EngineDeps) {
         }
       }
 
-      const reply = extractChips(text, adapter.capabilities.maxChips);
+      const reply = extractChips(text, adapter.capabilities.maxChips, adapter.capabilities.bookingForm);
 
       const offeredNow =
         state.hasOffered ||
@@ -358,6 +360,7 @@ export function createEngine(deps: EngineDeps) {
           history: [...history, { role: 'assistant', content: reply.text }],
           hasOffered: offeredNow,
           startedAt: state.startedAt,
+          contactLeft: state.contactLeft || Boolean(capturedLead),
         },
         capturedLead,
         remembered,
