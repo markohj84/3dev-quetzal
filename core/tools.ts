@@ -49,6 +49,15 @@ export function hasNewContact(text: string, earlierTexts: string[]): boolean {
 }
 
 /**
+ * After the person left their details, a capture that only reads them back
+ * from the conversation is a duplicate; one with a contact they just typed
+ * (a corrected number) is not.
+ */
+export function isRepeatCapture(contactLeft: boolean | undefined, userText: string, earlierUserTexts: string[]): boolean {
+  return Boolean(contactLeft) && !hasNewContact(userText, earlierUserTexts);
+}
+
+/**
  * Real open times. Unlike the scheduling link, this is information the model
  * genuinely does not have — it is nowhere in voice.md or the knowledge base —
  * so the tool is the only way to answer, and that is what makes it get
@@ -148,6 +157,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     'repetir un correo ya dado no vuelve a avisar',
   );
   assert.ok(hasNewContact('mejor a mi correo: ana@x.mx', ['mi WhatsApp es 222-555-1234']), 'un contacto distinto sí cuenta');
+  const formTurn = 'Mis datos para agendar: Ana, WhatsApp 2225551234';
+  assert.ok(isRepeatCapture(true, 'Gracias, ¿qué sigue?', [formTurn]), 'después de la ficha, releer los datos no es un lead nuevo');
+  assert.ok(!isRepeatCapture(true, 'Me equivoqué, mi número es 222-555-9999', [formTurn]), 'un número corregido sí es un lead nuevo');
+  assert.ok(!isRepeatCapture(false, 'Gracias', [formTurn]), 'sin datos previos, nada es repetido');
 
   assert.match(catalogTool('promociones del mes').description, /promociones del mes/);
 
