@@ -43,6 +43,13 @@ export default AssistantConfig.parse({
         'Proyecto de marca',
         'Quiero saber más',
       ],
+      bookingForm: {
+        title: 'Agenda tu llamada de 30 minutos',
+        subtitle: 'Déjanos tu nombre y WhatsApp, y elige tu horario.',
+        submit: 'Elegir horario',
+        done: 'Datos recibidos: el equipo ya puede contactarte.',
+        button: 'Elegir horario en el calendario',
+      },
     },
     whatsapp: {
       enabled: true,

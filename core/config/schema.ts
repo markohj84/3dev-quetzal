@@ -41,6 +41,10 @@ export const ChannelConfig = z.object({
     enabled: z.boolean().default(true),
     /** Chips shown before the first user message. Empty disables them. */
     openers: z.array(z.string()).max(4).default([]),
+    /** Booking form shown before the calendar link. Absent: no form. */
+    bookingForm: z
+      .object({ title: z.string(), subtitle: z.string(), submit: z.string(), done: z.string(), button: z.string() })
+      .optional(),
   }),
   whatsapp: z.object({
     enabled: z.boolean().default(false),
