@@ -56,6 +56,8 @@ export function createCalcomScheduler(url: string, opts: CalcomOptions = {}): Sc
       .flat()
       .map((slot) => slot.start)
       .filter((t): t is string => typeof t === 'string')
+      .map((t) => Date.parse(t))
+      .filter((t) => t >= start.getTime() && t <= end.getTime())
       .map((t) => new Date(t).toISOString())
       .sort();
 
@@ -169,11 +171,13 @@ export function missingField(errorBody: string): string | null {
   return null;
 }
 
-/** Whether a UTC slot falls on the business-local month, day and time picked. */
+/** Match the complete local date and time against an available UTC slot. */
 export function isSlot(iso: string, when: SlotPick, timeZone: string): boolean {
+  if (typeof when.time !== 'string' || !/^\d{1,2}:[0-5]\d$/.test(when.time)) return false;
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
       timeZone,
+      year: 'numeric',
       month: 'numeric',
       day: 'numeric',
       hour: '2-digit',
@@ -185,10 +189,11 @@ export function isSlot(iso: string, when: SlotPick, timeZone: string): boolean {
   );
   const [hour, minute] = when.time.split(':').map(Number);
   return (
+    Number(parts.year) === when.year &&
     Number(parts.month) === when.month &&
     Number(parts.day) === when.day &&
     Number(parts.hour) === hour &&
-    Number(parts.minute) === (minute || 0)
+    Number(parts.minute) === minute
   );
 }
 
@@ -221,12 +226,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const TZ = 'America/Mexico_City';
 
   // 15:00Z is 9:00 in Mexico City (UTC-6, no DST since 2022).
-  assert.ok(isSlot('2026-10-12T15:00:00.000Z', { month: 10, day: 12, time: '09:00' }, TZ));
-  assert.ok(isSlot('2026-10-12T15:00:00.000Z', { month: 10, day: 12, time: '9:00' }, TZ), 'acepta la hora sin cero');
-  assert.ok(!isSlot('2026-10-12T15:00:00.000Z', { month: 10, day: 12, time: '15:00' }, TZ), 'la hora es la del negocio, no UTC');
-  assert.ok(!isSlot('2026-10-12T15:30:00.000Z', { month: 10, day: 12, time: '09:00' }, TZ), 'los minutos cuentan');
+  assert.ok(isSlot('2026-10-12T15:00:00.000Z', { year: 2026, month: 10, day: 12, time: '09:00' }, TZ));
+  assert.ok(isSlot('2026-10-12T15:00:00.000Z', { year: 2026, month: 10, day: 12, time: '9:00' }, TZ), 'acepta la hora sin cero');
+  assert.ok(!isSlot('2026-10-12T15:00:00.000Z', { year: 2026, month: 10, day: 12, time: '15:00' }, TZ), 'la hora es la del negocio, no UTC');
+  assert.ok(!isSlot('2026-10-12T15:30:00.000Z', { year: 2026, month: 10, day: 12, time: '09:00' }, TZ), 'los minutos cuentan');
   // 03:00Z del 13 sigue siendo la noche del 12 en México.
-  assert.ok(isSlot('2026-10-13T03:00:00.000Z', { month: 10, day: 12, time: '21:00' }, TZ), 'el día es el local');
+  assert.ok(isSlot('2026-10-13T03:00:00.000Z', { year: 2026, month: 10, day: 12, time: '21:00' }, TZ), 'el día es el local');
 
   assert.equal(missingField('{"error":{"message":"responses - {email}error_required_field, "}}'), 'correo');
   assert.equal(missingField('{"message":"responses - {attendeePhoneNumber}error_required_field, "}'), 'teléfono');

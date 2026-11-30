@@ -58,6 +58,7 @@ export interface UpcomingBooking {
 }
 
 export interface SlotPick {
+  year: number;
   month: number;
   day: number;
   /** "HH:MM", 24h, in the business's timezone. */

@@ -72,6 +72,7 @@ export const checkAvailabilityTool: Anthropic.Tool = {
 };
 
 export interface BookMeetingInput {
+  anio: number;
   mes: number;
   dia: number;
   hora: string;
@@ -88,10 +89,11 @@ export interface BookMeetingInput {
 export const bookMeetingTool: Anthropic.Tool = {
   name: 'book_meeting',
   description:
-    'Agenda la conversación con el equipo en uno de los horarios que te dio check_availability. Llámala en cuanto la persona elija un horario y sepas su nombre, aunque no tengas más datos: si el calendario necesita un teléfono o un correo, la herramienta te dirá cuál pedir. Si la persona ya dio su correo o teléfono, inclúyelos; con correo le llega la invitación. Usa el día, mes y hora tal como los dijiste, en la hora del negocio. Solo di que la cita quedó agendada si esta herramienta lo confirma. No reemplaza a capture_lead.',
+    'Agenda la conversación con el equipo en uno de los horarios que te dio check_availability. Llámala en cuanto la persona elija un horario y sepas su nombre, aunque no tengas más datos: si el calendario necesita un teléfono o un correo, la herramienta te dirá cuál pedir. Si la persona ya dio su correo o teléfono, inclúyelos; con correo le llega la invitación. Usa el año, mes, día y hora locales del turno elegido. Si la persona pide otro año o una fecha imposible, no sustituyas la fecha: ofrece horarios disponibles y espera a que elija. Solo di que la cita quedó agendada si esta herramienta lo confirma. No reemplaza a capture_lead.',
   input_schema: {
     type: 'object',
     properties: {
+      anio: { type: 'integer', description: 'Año de cuatro dígitos de la fecha local elegida' },
       mes: { type: 'integer', description: 'Mes del horario elegido, 1 a 12' },
       dia: { type: 'integer', description: 'Día del mes del horario elegido' },
       hora: { type: 'string', description: 'Hora elegida en formato 24 h, HH:MM, en la hora del negocio. Ej. "16:30" para 4:30 p.m.' },
@@ -100,7 +102,7 @@ export const bookMeetingTool: Anthropic.Tool = {
       telefono: { type: 'string', description: 'Teléfono con lada internacional, ej. +522221234567, si lo dio' },
       notas: { type: 'string', description: 'Qué busca y cómo contactarle, en una o dos frases, para quien atienda la llamada' },
     },
-    required: ['mes', 'dia', 'hora', 'nombre'],
+    required: ['anio', 'mes', 'dia', 'hora', 'nombre'],
   },
 };
 
