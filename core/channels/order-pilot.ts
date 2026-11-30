@@ -9,6 +9,7 @@ const settings = z.object({
   binding: digest, business: z.string().min(1), product: z.string().min(1),
   itemNames: z.array(z.string().min(1)).min(1),
   ventas: digest, logistica: digest,
+  reviewSample: digest.optional().catch(undefined),
 }).refine(v => v.ventas !== v.logistica);
 export type OrderSettings = z.infer<typeof settings>;
 

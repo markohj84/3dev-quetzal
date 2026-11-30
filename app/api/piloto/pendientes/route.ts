@@ -2,6 +2,8 @@ import { getAssistantOrNull } from '../../../assistant';
 import { quotePilotFor } from '../../../../core/channels/quote-pilot';
 import { deskRole, deskDecision, DeskConflict, decide, details, markNotification, orderSettings, orderText, trackingTag, type Order } from '../../../../core/channels/order-pilot';
 import { orderStore } from '../../../../core/store/order-store';
+import { responseReviewStore } from '../../../../core/store/response-review-store';
+import { handleReview } from '../../../../core/review/response-review';
 import { createWhatsAppAdapter, WhatsAppSendError } from '../../../../core/channels/whatsapp';
 
 const json = (data: object, status = 200) => Response.json(data, {status, headers:{'Cache-Control':'private, no-store'}});
@@ -20,11 +22,15 @@ async function desk(request: Request) {
   if (!setup || !client.config.channels.whatsapp.enabled || Date.now() >= pilot.expiresAt * 1000) return json({},404);
   const area = deskRole(setup, request.headers.get('authorization'));
   if (!area) return json({error:'Abre el acceso de tu área.'},401);
+  if (new URL(request.url).searchParams.get('vista') === 'respuestas') {
+    if (!setup.reviewSample) return json({},404);
+    return handleReview(request, responseReviewStore(client.config.id, setup.reviewSample), area, setup.business);
+  }
   const today = new Intl.DateTimeFormat('en-CA',{timeZone:client.config.scheduling.timeZone, year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const book = orderStore(client.config.id, pilot.digest, pilot.expiresAt);
   if (request.method === 'GET') {
     const orders = await book.list();
-    return json({area, today, business:setup.business, requests:orders.map(publicOrder)});
+    return json({area, today, business:setup.business, reviewEnabled:Boolean(setup.reviewSample), requests:orders.map(publicOrder)});
   }
   if (!request.headers.get('content-type')?.startsWith('application/json')) return json({},415);
   const parsed = deskDecision.safeParse(await request.json().catch(() => null));
