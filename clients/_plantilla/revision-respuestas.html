@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisar respuestas</title>
+<style>
+:root{font:16px/1.5 Figtree,system-ui,sans-serif;color:#211936;background:#f7f7fa;--brand:#413074;--line:#d9d5e2;--muted:#615970}
+*{box-sizing:border-box}body{margin:0}header{background:var(--brand);color:white}header>div,main{max-width:1060px;margin:auto;padding:20px}header a{color:white}h1{margin:4px 0;font-size:clamp(26px,4vw,34px)}h2{font-size:1.24rem;margin:0 0 10px}h3{font-size:1rem;margin:18px 0 4px}
+button,textarea{font:inherit}button{border:1px solid var(--line);color:var(--brand);background:white;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:600}
+button.primary,button[aria-current=true]{background:var(--brand);color:white}button:disabled{opacity:.6;cursor:wait}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid #008480;outline-offset:2px}
+section,article,aside{padding:20px;background:white;border:1px solid var(--line);border-radius:9px}section{margin:12px 0 18px}
+.grid{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);align-items:start;gap:16px}
+#list{display:grid;gap:5px;max-height:540px;overflow:auto;padding:3px}#list button{text-align:left}
+.top,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.actions{justify-content:flex-start}
+.data{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.muted,small{color:var(--muted)}#notice{color:#006663}#error{color:#942512}
+.table{overflow-x:auto}table{font-size:.92rem;border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px;border-bottom:1px solid var(--line)}
+textarea{display:block;resize:vertical;width:100%;margin:5px 0 10px;padding:8px}form{margin-top:18px}
+[hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}#list{max-height:150px}}
+</style></head><body>
+<header><div><a href="/piloto/pendientes">Volver a solicitudes</a><h1>Revisar respuestas</h1><div id="role"></div></div></header>
+<main>
+<p id="access" hidden>Abre el enlace de Ventas o Logística de tu piloto.</p>
+<p id="notice" role="status"></p><p id="error" role="alert"></p>
+<div id="desk" hidden>
+<div class="top"><h2 id="business"></h2><button id="refresh">Actualizar</button></div>
+<section id="empty" hidden><h2>Muestra pendiente</h2><p>Las 20 consultas aparecerán cuando sus borradores estén listos para revisión.</p></section>
+<div id="batch" hidden>
+<section><h2>Resultados de la muestra</h2><p id="joint"></p>
+<div class="table"><table><thead><tr><th>Área</th><th>Revisadas</th><th>Tal cual / revisadas</th><th>Corregidas</th><th>Devueltas</th><th>Espera mediana</th><th>Revisión mediana</th></tr></thead><tbody id="stats"></tbody></table></div>
+<small>La espera va desde la publicación hasta abrir el caso. La revisión va desde la primera apertura hasta la decisión e incluye las pausas. Las medianas usan las revisiones terminadas.</small></section>
+<div class="grid"><aside><h2>Consultas</h2><p id="progress"></p><button id="nextPending" type="button">Siguiente pendiente</button><div id="list"></div></aside><article id="detail"></article></div></div>
+</div></main>
+<script>
+const $ = id => document.getElementById(id);
+const fragment = new URLSearchParams(location.hash.slice(1));
+if (fragment.has('acceso')) {
+  sessionStorage.setItem('pedido-piloto-area', fragment.get('acceso'));
+  history.replaceState(null, '', location.pathname + location.search);
+}
+window.addEventListener('hashchange', () => {
+  if (new URLSearchParams(location.hash.slice(1)).has('acceso')) location.reload();
+});
+const el = (tag,text,cls) => { const x=document.createElement(tag); x.textContent=text; if(cls)x.className=cls; return x; };
+const label = area => area === 'ventas' ? 'Ventas' : 'Logística';
+const statuses = {igual:'Aprobada tal cual',corregida:'Corregida',devuelta:'Devuelta'};
+const caseName = id => 'C' + String(id).padStart(2,'0');
+const duration = ms => { if(ms==null)return '—'; const sec=Math.round(ms/1000); return sec<60 ? sec+' s' : Math.floor(sec/60)+' min '+sec%60+' s'; };
+let data, selected=null, busy=false;
+const temporaryEdits = new Map();
+function draftKey(id) {
+  return 'revision-respuestas:' + JSON.stringify([data.sampleId, data.business, data.published, data.area, id]);
+}
+function readDraft(id) {
+  const key = draftKey(id);
+  if (temporaryEdits.has(key)) return temporaryEdits.get(key);
+  try {
+    const draft = JSON.parse(localStorage.getItem(key));
+    if (['corregida','devuelta'].includes(draft?.type) && typeof draft[draft.type] === 'string') return draft;
+  } catch {}
+  return null;
+}
+function writeDraft(id, draft) {
+  const key = draftKey(id);
+  try {
+    localStorage.setItem(key, JSON.stringify(draft));
+    temporaryEdits.delete(key);
+    return true;
+  } catch {
+    temporaryEdits.set(key, draft);
+    return false;
+  }
+}
+function clearDraft(id) {
+  const key = draftKey(id);
+  temporaryEdits.delete(key);
+  try { localStorage.removeItem(key); } catch {}
+}
+async function api(body) {
+  let response;
+  try {
+    response=await fetch('/api/piloto/pendientes?vista=respuestas',{method:body?'POST':'GET',cache:'no-store',
+      headers:{Authorization:'Bearer '+(sessionStorage.getItem('pedido-piloto-area')||''),...(body&&{'Content-Type':'application/json'})},
+      body:body&&JSON.stringify({...body, sampleId:data.sampleId, area:data.area})});
+  } catch {
+    throw Error('Sin respuesta del servidor. Pulsa Actualizar para comprobar el estado.');
+  }
+  if(response.status===401 || response.status===404){
+    if(response.status===401)sessionStorage.removeItem('pedido-piloto-area');
+    data=null;selected=null;$('desk').hidden=true;$('role').textContent='';$('access').hidden=false;
+  }
+  const result=await response.json(); if(!response.ok)throw Error(result.error||'No se pudo abrir la bandeja.');return result;
+}
+async function action(fn) {
+  if(busy)return; busy=true; $('error').textContent=''; $('notice').textContent='';
+  $('desk').inert=true;
+  try{await fn();}catch(e){$('error').textContent=e.message;}finally{$('desk').inert=false;busy=false;}
+}
+function button(text,fn,primary=false){const b=el('button',text,primary?'primary':'');b.type='button';b.onclick=fn;return b;}
+function block(parent,title,value){parent.append(el('h3',title),el('p',value,'data'));}
+function render(){
+  $('desk').hidden=false; $('access').hidden=true; $('role').textContent=label(data.area); $('business').textContent=data.business||'Piloto interno';
+  $('empty').hidden=data.ready; $('batch').hidden=!data.ready; if(!data.ready)return;
+  const pending = data.cases.filter(c => !c.outcome);
+  if (selected === null) selected = (pending.find(c => readDraft(c.id)) || pending[0] || data.cases[0]).id;
+  const next = pending.find(c => c.id > selected) || pending.find(c => c.id !== selected);
+  $('progress').textContent = label(data.area) + ' · ' + (data.size - pending.length) + ' de ' + data.size + ' decisiones guardadas.';
+  $('nextPending').hidden = !next;
+  $('nextPending').onclick = () => {selected=next.id; render();};
+  $('joint').textContent='Ambas áreas aprobaron tal cual '+data.bothUnchanged+' de '+data.bothReviewed+' consultas con revisión completa. Muestra de '+data.size+'.';
+  $('stats').replaceChildren(...data.stats.map(s=>{const tr=el('tr','');
+    const pct=s.reviewed?' ('+Math.round(s.unchanged/s.reviewed*100)+' %)':'';
+    for(const x of [label(s.area),s.reviewed+' / '+data.size,s.unchanged+' / '+s.reviewed+pct,s.corrected,s.returned,duration(s.waitMs),duration(s.reviewMs)])tr.append(el('td',x));return tr;}));
+  $('list').replaceChildren(...data.cases.map(c=>{const b=button(caseName(c.id)+' · '+(statuses[c.outcome]||(readDraft(c.id)?'Edición pendiente':c.started?'En revisión':'Pendiente')),()=>{selected=c.id;render();});
+    b.setAttribute('aria-current',String(c.id===selected));return b;}));
+  const c=data.cases.find(c=>c.id===selected), panel=$('detail');
+  panel.replaceChildren(el('h2','Consulta '+caseName(c.id)));
+  async function submit(type,note) {
+    const result=await api({id:c.id,action:type,note});
+    showInbox(result.inbox);
+    $('notice').textContent=caseName(c.id)+' · '+statuses[type]+' · Decisión guardada por '+label(data.area)+'.';
+  }
+  if(!c.started){panel.append(el('p','Inicia la revisión para leer la consulta y el borrador.'),button('Iniciar revisión',()=>action(async()=>{const result=await api({id:c.id,action:'abrir'});showInbox(result.inbox);}),true));return;}
+  block(panel,'Consulta anonimizada',c.question);block(panel,'Respuesta original del asistente',c.draft);
+  if(c.reference)block(panel,'Referencia para revisar',c.reference);
+  for(const source of c.sources){const d=el('details','');d.append(el('summary',source.title),el('p',source.text,'data'));panel.append(d);}
+  if(c.outcome){block(panel,'Decisión guardada por '+label(data.area),statuses[c.outcome]+' · '+duration(c.decided-c.started));if(c.note)block(panel,c.outcome==='corregida'?'Respuesta corregida':'Motivo',c.note);return;}
+  const controls=el('div','','actions'),form=el('form','');panel.append(controls,form);
+  function edit(type){
+    const draft=readDraft(c.id);
+    const field=el('label',type==='corregida'?'Respuesta corregida':'Motivo de devolución'),ta=el('textarea','');ta.rows=5;ta.required=true;ta.maxLength=6000;
+    ta.value=draft?.[type] ?? (type==='corregida'?c.draft:'');
+    const savedText='Borrador guardado en este navegador. Falta guardar la decisión.';
+    const temporaryText='El navegador solo conserva esta edición en la pestaña abierta. Guarda la decisión antes de cerrarla.';
+    const hint=el('p',draft?.[type] !== undefined ? (temporaryEdits.has(draftKey(c.id)) ? temporaryText : savedText) : 'Guarda la decisión al terminar.','muted');
+    ta.oninput=()=>{
+      const persisted=writeDraft(c.id,{...readDraft(c.id),type,[type]:ta.value});
+      hint.textContent=persisted?savedText:temporaryText;
+      $('list').querySelector('[aria-current="true"]').textContent=caseName(c.id)+' · Edición pendiente';
+    };
+    field.append(ta);
+    const save=el('button','Guardar decisión','primary');save.type='submit';form.replaceChildren(field,hint,save);
+    form.onsubmit=e=>{e.preventDefault();action(()=>submit(type,ta.value));};
+  }
+  controls.append(button('Aprobar tal cual',()=>action(()=>submit('igual')),true),button('Corregir respuesta',()=>edit('corregida')),button('Devolver',()=>edit('devuelta')));
+  const draft=readDraft(c.id);
+  if(draft)edit(draft.type);
+}
+function showInbox(inbox) {
+  data=inbox;
+  if(data.ready) for(const c of data.cases) if(c.outcome && readDraft(c.id)) clearDraft(c.id);
+  render();
+}
+async function refresh(){showInbox(await api());}
+$('refresh').onclick=()=>action(refresh);action(refresh);
+</script></body></html>

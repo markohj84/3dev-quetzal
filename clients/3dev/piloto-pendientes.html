@@ -48,6 +48,7 @@ input:not([type=checkbox]){border:1px solid #a8a1b5;background:white;color:var(-
 <nav id="filters" aria-label="Filtrar pedidos" hidden>
   <label>Buscar folio en todos los estados<input id="search" type="search" autocomplete="off" spellcheck="false"></label>
   <button id="reload">Actualizar</button>
+  <a id="review" href="?vista=respuestas" hidden>Revisar respuestas</a>
   <div id="queues" role="group" aria-label="Vistas del área">
     <button id="pending">Pendientes</button><button id="waiting">En espera</button>
     <button id="done">Resueltos</button><button id="attention">Avisos del área por revisar</button>
@@ -233,6 +234,7 @@ async function refresh() {
   $('area').textContent = data.business + ' · ' + role + ' · Piloto';
   document.title = role + ' · ' + data.business + ' · Pedidos';
   $('filters').hidden = false;
+  $('review').hidden = !data.reviewEnabled;
   $('access').hidden = true;
   renderCards();
 }

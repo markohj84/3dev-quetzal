@@ -9,15 +9,28 @@ const settings = z.object({
   binding: digest, business: z.string().min(1), product: z.string().min(1),
   itemNames: z.array(z.string().min(1)).min(1),
   ventas: digest, logistica: digest,
+  reviewSample: digest.optional().catch(undefined),
 }).refine(v => v.ventas !== v.logistica);
 export type OrderSettings = z.infer<typeof settings>;
+
+const reviewSelection = z.object({ business: z.string().min(1), reviewSample: digest }).strict();
+
+/** Select a batch independently of the secret that holds the desk passes. */
+export function reviewSelectionFor(id: string) {
+  const raw = process.env[envPrefix(id) + '__REVIEW_SAMPLE'];
+  if (!raw) return null;
+  try { return reviewSelection.parse(JSON.parse(raw)); }
+  catch { return null; }
+}
 
 export function orderSettings(id: string, binding: string) {
   const raw = process.env[envPrefix(id) + '__WHATSAPP_ORDER_PILOT'];
   if (!raw) return null;
   try {
     const value = settings.parse(JSON.parse(raw));
-    return value.binding === binding ? value : null;
+    if (value.binding !== binding) return null;
+    const selected = reviewSelectionFor(id);
+    return selected?.business === value.business ? { ...value, reviewSample:selected.reviewSample } : value;
   } catch { return null; }
 }
 
