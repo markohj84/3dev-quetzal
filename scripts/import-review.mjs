@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { responseInbox, sampleSchema } from '../core/review/response-review.ts';
-import { orderSettings } from '../core/channels/order-pilot.ts';
+import { orderSettings, reviewSelectionFor } from '../core/channels/order-pilot.ts';
 import { quotePilotFor } from '../core/channels/quote-pilot.ts';
 
 export function readReviewSample(file) {
@@ -31,7 +31,7 @@ async function run(args) {
   for (const s of stats) console.log(s.area + ' · ' + s.reviewed + (s.reviewed === 1 ? ' decisión guardada' : ' decisiones guardadas'));
   if (!option) return;
   const pilot = quotePilotFor(clientId);
-  const setup = pilot && orderSettings(clientId, pilot.digest);
+  const setup = pilot ? orderSettings(clientId, pilot.digest) : reviewSelectionFor(clientId);
   if (setup?.reviewSample !== sample.sample_id || setup.business !== sample.business) {
     throw Error('La muestra y el negocio deben coincidir con la configuración del cliente de destino.');
   }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { orderSettings, reviewSelectionFor } from './order-pilot.ts';
 import { decide, deskDecision, deskRole, details, markNotification, newOrder, orderReceipts, orderText, trackingTag, requestedOrder, requestedQuantity, selectedQuantity, selectedPostalCode, requestedFolio, asksForNewestOrder, orderMenu, orderSummary, type Order, type OrderBook } from './order-pilot.ts';
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -8,6 +9,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const setup = {business:'Demo', binding:'test', product:'Mesa', quantity:32, itemNames:['mesas'], ventas:digest(pass), logistica:digest('B'.repeat(43))};
   assert.equal(deskRole(setup, 'Bearer ' + pass), 'ventas');
   assert.equal(deskRole(setup, 'Bearer ' + 'C'.repeat(43)), null);
+  const binding = digest('invitation'), sample = digest('sample');
+  const configKey = 'DESK_FIXTURE__WHATSAPP_ORDER_PILOT', selectionKey = 'DESK_FIXTURE__REVIEW_SAMPLE';
+  process.env[configKey] = JSON.stringify({...setup, binding});
+  process.env[selectionKey] = JSON.stringify({business:setup.business, reviewSample:sample});
+  assert.equal(orderSettings('desk-fixture',binding)?.reviewSample,sample);
+  assert.equal(orderSettings('desk-fixture',digest('another invitation')),null);
+  assert.equal(reviewSelectionFor('another-tenant'),null);
+  process.env[selectionKey] = JSON.stringify({business:'Otro negocio',reviewSample:sample});
+  assert.equal(orderSettings('desk-fixture',binding)?.reviewSample,undefined);
+  process.env[selectionKey] = 'inválido';
+  assert.equal(orderSettings('desk-fixture',binding)?.reviewSample,undefined);
+  process.env[configKey] = JSON.stringify({...setup,binding,reviewSample:sample});
+  assert.equal(orderSettings('desk-fixture',binding)?.reviewSample,sample);
+  delete process.env[configKey];
+  delete process.env[selectionKey];
   assert.equal(requestedQuantity('Quiero pedir 32 mesas',setup),32);
   assert.equal(requestedQuantity('Quiero pedir 48 mesas',setup),48);
   assert.equal(requestedQuantity('Hola, quiero hacer otro pedido de 16 mesas.',setup),16);
