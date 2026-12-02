@@ -116,7 +116,7 @@ export function createEngine(deps: EngineDeps) {
     const zone = config.scheduling.timeZoneLabel;
     try {
       const outcome = await scheduler.book!(
-        { month: input.mes, day: input.dia, time: input.hora },
+        { year: input.anio, month: input.mes, day: input.dia, time: input.hora },
         { nombre: input.nombre, email: input.email, telefono: input.telefono ?? phone, notas: input.notas },
       );
       if ('missing' in outcome) {

@@ -116,11 +116,12 @@ export function spreadAcrossDays(times: string[], timeZone: string): string[] {
   return picked.slice(0, MAX_SLOTS);
 }
 
-/** "miércoles, 30 de septiembre, 8:00 a.m." — never a bare time. */
+/** Include the local year so a slot can be booked unambiguously across New Year. */
 export function describeSlot(iso: string, locale: string, timeZone: string): string {
   return new Date(iso).toLocaleString(locale, {
     timeZone,
     weekday: 'long',
+    year: 'numeric',
     day: 'numeric',
     month: 'long',
     hour: 'numeric',
