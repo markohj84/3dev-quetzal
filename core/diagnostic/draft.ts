@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { z } from 'zod';
-import type { Answers, DiagnosticDefinition, DiagnosticResult } from './score.ts';
+import type { Answers, DiagnosticDefinition, DiagnosticResult, DraftLevel } from './score.ts';
 
 /**
  * The model writes the words of the report, never its numbers: scores, ROI and
@@ -9,11 +9,12 @@ import type { Answers, DiagnosticDefinition, DiagnosticResult } from './score.ts
  */
 
 export const Draft = z.object({
-  resumen: z.string().min(1).max(400),
-  evidencia: z.record(z.string(), z.string().max(300)),
-  oportunidad: z.string().min(1).max(900),
-  riesgos: z.string().max(600),
-  siguientePaso: z.string().min(1).max(400),
+  resumen: z.string().min(1).max(500),
+  evidencia: z.record(z.string(), z.string().max(600)),
+  // Room for the deeper levels; the express rules keep it short by instruction.
+  oportunidad: z.string().min(1).max(3000),
+  riesgos: z.string().max(1500),
+  siguientePaso: z.string().min(1).max(600),
 });
 export type Draft = z.infer<typeof Draft>;
 
@@ -21,6 +22,9 @@ export interface DraftCheck {
   draft: Draft;
   /** Figures in the text that appear nowhere in the facts: the reviewer checks each before sending. */
   unverifiedNumbers: string[];
+  /** Which level and model wrote it, for the review and the cost. */
+  level?: string;
+  model?: string;
 }
 
 interface Contact {
@@ -29,7 +33,7 @@ interface Contact {
   giro?: string;
 }
 
-export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: DiagnosticResult, contact: Contact) {
+export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: DiagnosticResult, contact: Contact, notes?: string | null) {
   const labelled = def.questions
     .filter((q) => answers[q.id] !== undefined)
     .map((q) => {
@@ -64,10 +68,12 @@ export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: 
         }
       : null,
     otrasOportunidades: result.opportunities.filter((o) => o.id !== result.recommended).slice(0, 2).map((o) => o.title),
+    // What the reviewer learned in the interview: facts too, so its figures pass the check.
+    notasDeLaSesion: notes?.trim() || null,
   };
 }
 
-export function draftPrompt(def: DiagnosticDefinition, facts: ReturnType<typeof draftFacts>): { system: string; user: string } {
+export function draftPrompt(def: DiagnosticDefinition, facts: ReturnType<typeof draftFacts>, level?: DraftLevel): { system: string; user: string } {
   const system = [
     'Redactas el borrador de un diagnóstico de negocio que una persona revisará antes de enviarlo.',
     'Escribe en español de México, claro y directo, en segunda persona (tú) dirigida al dueño del negocio.',
@@ -75,6 +81,7 @@ export function draftPrompt(def: DiagnosticDefinition, facts: ReturnType<typeof 
     'Si citas un número, cópialo tal cual de HECHOS. Si un dato falta, no lo supongas.',
     'No cambies la recomendación ni las calificaciones: ya están decididas.',
     def.draftRules,
+    level?.instructions ?? '',
     'Responde solo con un objeto JSON, sin texto antes ni después, con estas llaves:',
     '{"resumen": "una frase con el hallazgo principal", "evidencia": {"<id de dimensión>": "una línea con la evidencia de esa calificación"}, "oportunidad": "2 a 4 frases: qué se recomienda, por qué y qué pasa si no se hace", "riesgos": "qué nunca hará la IA y cuándo pasa a una persona", "siguientePaso": "una frase con el siguiente paso"}',
     'En "evidencia" incluye solo dimensiones con calificación.',
@@ -123,14 +130,15 @@ export interface DraftModel {
 
 export async function writeDraft(
   client: DraftModel,
-  model: { model: string; effort: 'low' | 'medium' | 'high' | null },
+  model: { model: string; effort: 'low' | 'medium' | 'high' | null; maxTokens?: number },
   def: DiagnosticDefinition,
   facts: ReturnType<typeof draftFacts>,
+  level?: DraftLevel,
 ): Promise<DraftCheck & { usage?: { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; calls: number } }> {
-  const { system, user } = draftPrompt(def, facts);
+  const { system, user } = draftPrompt(def, facts, level);
   const response = await client.messages.create({
     model: model.model,
-    max_tokens: 4096,
+    max_tokens: model.maxTokens ?? 4096,
     system,
     messages: [{ role: 'user', content: user }],
     ...(model.effort ? { output_config: { effort: model.effort } } : {}),
@@ -141,6 +149,8 @@ export async function writeDraft(
   const u = response.usage;
   return {
     ...checked,
+    level: level?.id,
+    model: model.model,
     usage: u
       ? { model: model.model, input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, calls: 1 }
       : undefined,
@@ -187,6 +197,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.deepEqual(drafted.usage, { model: 'm', input: 900, output: 300, cacheRead: 0, cacheWrite: 0, calls: 1 });
   assert.match(seen!.system, /No prometas resultados/);
   assert.match(seen!.messages[0].content, /HECHOS/);
+  assert.equal(seen!.max_tokens, 4096);
+
+  // A deeper level: its own model, budget and rules; the interview notes count as facts.
+  const deep = { id: 'operacion', label: 'Operación', instructions: 'Profundiza en cada área.' };
+  const withNotes = { ...facts, notasDeLaSesion: 'Pierden 12 citas a la semana.' } as unknown as ReturnType<typeof draftFacts>;
+  const deepDraft = await writeDraft(fake, { model: 'grande', effort: 'high', maxTokens: 12000 }, def, withNotes, deep);
+  assert.equal(seen!.model, 'grande');
+  assert.equal(seen!.max_tokens, 12000);
+  assert.match(seen!.system, /Profundiza en cada área/);
+  assert.match(seen!.messages[0].content, /Pierden 12 citas/);
+  assert.equal(deepDraft.level, 'operacion');
+  assert.equal(deepDraft.model, 'grande');
+  assert.deepEqual(checkDraft(good.replace('40 mensajes', '12 citas'), withNotes)?.unverifiedNumbers, []);
 
   console.log('diagnostic/draft.ts self-check passed');
 }

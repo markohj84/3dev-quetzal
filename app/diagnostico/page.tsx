@@ -10,6 +10,8 @@ const font = Space_Grotesk({ subsets: ['latin'], variable: '--font-diag', displa
 
 export const metadata: Metadata = { title: 'Diagnóstico de IA', description: 'Descubre dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve.' };
 export const dynamic = 'force-dynamic';
+// The draft runs in after(), on this request's time.
+export const maxDuration = 120;
 
 export default async function DiagnosticoPage() {
   const { folder, config } = await getAssistantOr404();

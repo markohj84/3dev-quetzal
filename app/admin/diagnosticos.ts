@@ -8,6 +8,12 @@ export const LIGHT_LABEL = { rojo: 'Urgente', amarillo: 'Mejorable', verde: 'Baj
 
 export const peso = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
+/** claude-opus-5-5 → Claude Opus 5.5; anything else as it came. */
+export function modelLabel(id: string): string {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id);
+  return m ? `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}` : id;
+}
+
 /** What the review shows and the ficha prints: the person's edits win over the model's draft, field by field. */
 export function reportText(row: Pick<DiagnosticRow, 'draft' | 'final'>): Draft {
   const draft = row.draft?.draft;
@@ -67,5 +73,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.deepEqual(finalFromForm(form), { resumen: 'Hola', 'evidencia.atencion': 'z' });
 
   assert.equal(peso(5900), '$5,900');
+  assert.equal(modelLabel('claude-opus-5-5'), 'Claude Opus 5.5');
+  assert.equal(modelLabel('claude-haiku-4-5-20251001'), 'Claude Haiku 4.5');
+  assert.equal(modelLabel('otro'), 'otro');
   console.log('admin/diagnosticos.ts self-check passed');
 }

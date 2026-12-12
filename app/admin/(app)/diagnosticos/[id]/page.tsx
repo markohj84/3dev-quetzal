@@ -1,11 +1,14 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '../../../access';
-import { LIGHT_LABEL, STATUS_LABEL, answerRows, finalFromForm, peso, reportText } from '../../../diagnosticos';
+import { LIGHT_LABEL, STATUS_LABEL, answerRows, finalFromForm, modelLabel, peso, reportText } from '../../../diagnosticos';
 import { assistantFor, listTenants } from '../../../../assistant';
 import { loadDefinition } from '../../../../diagnostico/definition';
 import { draftDiagnostic } from '../../../../diagnostico/process';
 import { Submit } from '../../../../panel/submit';
 import type { DiagnosticRow, DiagnosticStatus } from '../../../../../core/diagnostic/store';
+
+// A deeper level drafts with a larger model and can take minutes; the reviewer waits on the page.
+export const maxDuration = 300;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'long', timeStyle: 'short' });
@@ -49,6 +52,21 @@ async function redraft(form: FormData) {
   redirect(`/admin/diagnosticos/${id}`);
 }
 
+async function deepen(form: FormData) {
+  'use server';
+  const id = String(form.get('id'));
+  const { sb, row } = await load(id);
+  const entry = await entryFor(row.client_id);
+  const def = entry && (await loadDefinition(entry.folder));
+  if (!entry || !def) throw new Error(`diagnóstico: el cliente ${row.client_id} no tiene diagnóstico en este deploy`);
+  const level = def.levels.find((l) => l.id === String(form.get('level')))?.id ?? def.levels[0].id;
+  const notes = String(form.get('notes') ?? '').trim().slice(0, 8000) || null;
+  const { error } = await sb.from('diagnostics').update({ level, notes }).eq('id', id);
+  if (error) throw error;
+  await draftDiagnostic(await assistantFor(entry), def, { ...row, level, notes });
+  redirect(`/admin/diagnosticos/${id}`);
+}
+
 export default async function DiagnosticoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ guardado?: string }> }) {
   const { id } = await params;
   const { guardado } = await searchParams;
@@ -60,6 +78,10 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
   const top = result.opportunities.find((o) => o.id === result.recommended);
   const others = result.opportunities.filter((o) => o.id !== result.recommended);
   const unverified = row.draft?.unverifiedNumbers ?? [];
+  const levels = def?.levels ?? [];
+  const chatModel = entry?.config.model.model ?? '';
+  const levelOf = (id?: string) => levels.find((l) => l.id === id);
+  const current = levelOf(row.level) ?? levels[0];
 
   return (
     <div className="diag-review">
@@ -115,6 +137,37 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
         )}
       </section>
 
+      {levels.length > 1 && (
+        <section className="card">
+          <h3>Nivel del diagnóstico</h3>
+          <p className="sub">
+            Si el cliente contrata un diagnóstico más profundo, elige el nivel y agrega lo que aprendiste en la entrevista. Se vuelve
+            a redactar con el modelo de ese nivel; las cifras y la recomendación no cambian.
+          </p>
+          <form action={deepen} className="review-form">
+            <input type="hidden" name="id" value={row.id} />
+            <label htmlFor="level">Nivel</label>
+            <select id="level" name="level" defaultValue={current?.id}>
+              {levels.map((l) => (
+                <option key={l.id} value={l.id}>{l.label} · {modelLabel(l.model ?? chatModel)}</option>
+              ))}
+            </select>
+            <label htmlFor="notes">Notas de la entrevista</label>
+            <textarea
+              id="notes"
+              name="notes"
+              rows={6}
+              maxLength={8000}
+              defaultValue={row.notes ?? ''}
+              placeholder="Lo que viste en la sesión: volumen real de mensajes, capturas, procesos, quién decide, objeciones…"
+            />
+            <div className="actions">
+              <Submit pending="Redactando, puede tardar un par de minutos…">Guardar y volver a redactar</Submit>
+            </div>
+          </form>
+        </section>
+      )}
+
       <section className="card">
         <div className="row-top">
           <h3>Texto del diagnóstico</h3>
@@ -123,6 +176,12 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
             <Submit className="secondary" pending="Redactando…">{row.draft ? 'Volver a redactar' : 'Redactar borrador'}</Submit>
           </form>
         </div>
+        {row.draft?.model && (
+          <p className="sub">
+            Borrador {levelOf(row.draft.level)?.label ?? ''} redactado con {modelLabel(row.draft.model)}
+            {row.draft.level && row.draft.level !== row.level ? ' — es de otro nivel: vuelve a redactar' : ''}
+          </p>
+        )}
         {row.draft_error && <p className="notice danger">El borrador falló: {row.draft_error}. Puedes escribirlo a mano o volver a intentarlo.</p>}
         {!row.draft && !row.draft_error && <p className="notice">El borrador se está redactando. Recarga en un minuto.</p>}
         {unverified.length > 0 && (

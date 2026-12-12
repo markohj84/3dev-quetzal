@@ -367,6 +367,38 @@ const definition: DiagnosticDefinition = {
     else assumptions.push('Tu margen por venta es de 30% (no nos diste el tuyo)');
     return { costPerHour, ticket: num(a, 'ticket'), margin, assumptions };
   },
+  // Los niveles 2 y 3 del método de consultoría: se eligen en la revisión cuando
+  // el prospecto contrata un diagnóstico más profundo. Express usa el modelo
+  // del chat (assistant.config.ts).
+  levels: [
+    { id: 'express', label: 'Express' },
+    {
+      id: 'operacion',
+      label: 'Operación',
+      model: 'claude-sonnet-5-5',
+      effort: 'medium',
+      maxTokens: 8000,
+      instructions: [
+        'Este es un diagnóstico de Operación, más profundo que el Express.',
+        'Usa las notas de la sesión como evidencia principal y cítalas en la evidencia de cada área.',
+        'En "oportunidad" escribe de 2 a 3 párrafos: el problema con su evidencia, cómo lo resuelve la oferta recomendada, el alcance (canales, volumen, qué se conecta) y qué pasa si no se hace nada.',
+        'En "riesgos" detalla qué decisiones necesitan aprobación humana y qué datos toca la solución.',
+      ].join('\n'),
+    },
+    {
+      id: 'hoja-de-ruta',
+      label: 'Hoja de ruta',
+      model: 'claude-opus-5-5',
+      effort: 'high',
+      maxTokens: 16000,
+      instructions: [
+        'Este es una Hoja de ruta de IA para una empresa mediana, el nivel más profundo.',
+        'Usa las notas de la sesión como evidencia principal.',
+        'En "oportunidad" escribe de 3 a 5 párrafos: el piloto recomendado y por qué va primero, cómo siguen las otras oportunidades en orden, qué debe estar listo antes de cada una (información, sistemas, personas) y cómo se medirá el avance.',
+        'En "riesgos" cubre gobernanza: datos personales (LFPDPPP), aprobación humana y quién es responsable de qué.',
+      ].join('\n'),
+    },
+  ],
   draftRules: [
     'No te compares con agencias ni competidores.',
     'No clasifiques al negocio en voz alta (nada de "oferta chica" o "negocio pequeño").',

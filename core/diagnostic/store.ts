@@ -24,6 +24,10 @@ export interface DiagnosticRow {
   final: Record<string, string> | null;
   status: DiagnosticStatus;
   reviewed_at: string | null;
+  /** Which DraftLevel the current draft is for; the public form always starts at the first. */
+  level: string;
+  /** The reviewer's notes from the interview; they feed the deeper drafts as facts. */
+  notes: string | null;
 }
 
 /**

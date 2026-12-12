@@ -2,6 +2,7 @@ import assert from 'node:assert';
 import { access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkDefinition, diagnose, type DiagnosticDefinition } from '../../core/diagnostic/score.ts';
+import { costUsd } from '../admin/pricing.ts';
 
 /** A client offers the diagnostic by shipping clients/<folder>/diagnostic.ts; without it, /diagnostico is a 404. */
 export async function loadDefinition(folder: string): Promise<DiagnosticDefinition | null> {
@@ -25,6 +26,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const o of def.opportunities) {
       for (const level of [o.impact({}), o.feasibility({}), o.risk({})]) assert.ok(level >= 1 && level <= 5, `${folder}/${o.id}`);
       assert.ok(o.offer.setup > 0, `${folder}/${o.id}: oferta sin precio`);
+    }
+    // A deeper level's model needs a price, or /admin shows its cost as "sin precio".
+    for (const l of def.levels) {
+      if (l.model) assert.notEqual(costUsd(l.model, { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }), null, `${folder}/${l.id}: ${l.model} sin precio en app/admin/pricing.ts`);
     }
     checked++;
   }

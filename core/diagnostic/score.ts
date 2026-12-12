@@ -73,6 +73,23 @@ export interface Economics {
   assumptions: string[];
 }
 
+/**
+ * How deep the written report goes and which model writes it. The first level
+ * is the one the public form produces; the others are chosen in the review,
+ * when the prospect pays for a deeper diagnostic. Figures stay deterministic
+ * at every level: a larger model writes better, it does not calculate.
+ */
+export interface DraftLevel {
+  id: string;
+  label: string;
+  /** Without one, the client's own chat model (assistant.config.ts). */
+  model?: string;
+  effort?: 'low' | 'medium' | 'high' | null;
+  maxTokens?: number;
+  /** Added to the drafting rules at this level only. */
+  instructions?: string;
+}
+
 export interface DiagnosticDefinition {
   title: string;
   intro: string;
@@ -81,6 +98,8 @@ export interface DiagnosticDefinition {
   questions: Question[];
   opportunities: Opportunity[];
   economics(a: Answers): Economics;
+  /** At least one; the first is the default. */
+  levels: DraftLevel[];
   /** Kept for the review: what the drafted text may and may not say. */
   draftRules: string;
 }
@@ -253,6 +272,12 @@ export function checkDefinition(def: DiagnosticDefinition): string[] {
       for (let i = 1; i < q.bands.length; i++) if (q.bands[i].upTo <= q.bands[i - 1].upTo) problems.push(`${q.id}: bandas fuera de orden`);
     }
   }
+  if (!def.levels?.length) problems.push('sin niveles de redacción');
+  const levelIds = new Set<string>();
+  for (const l of def.levels ?? []) {
+    if (levelIds.has(l.id)) problems.push(`nivel repetido: ${l.id}`);
+    levelIds.add(l.id);
+  }
   for (const d of dims) {
     const touched = def.questions.some((q) =>
       q.kind === 'number' ? q.bands?.some((b) => d in b.scores) : q.kind !== 'text' && q.options.some((o) => o.scores && d in o.scores),
@@ -286,6 +311,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       { id: 'nunca', title: 'No aplica', offer, applies: () => false, impact: () => 5, feasibility: () => 5, risk: () => 1, savings: () => ({ hoursPerMonth: 0, salesPerMonth: 0 }), assumptions: [] },
     ],
     economics: () => ({ costPerHour: 50, ticket: 1000, margin: 0.3, assumptions: ['margen 30%'] }),
+    levels: [{ id: 'express', label: 'Express' }],
   };
   assert.deepEqual(checkDefinition(def), []);
 
@@ -325,6 +351,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Definition mistakes are caught before a prospect sees them.
   const broken = { ...def, questions: [...def.questions, { id: 'msgs', section: 'zz', label: 'x', kind: 'choice' as const, options: [{ value: 'a', label: 'a', scores: { otra: 3 as Level } }] }] };
   assert.deepEqual(checkDefinition(broken), ['pregunta repetida: msgs', 'msgs: sección desconocida zz', 'msgs: dimensión desconocida otra']);
+  assert.deepEqual(checkDefinition({ ...def, levels: [] }), ['sin niveles de redacción']);
 
   console.log('diagnostic/score.ts self-check passed');
 }

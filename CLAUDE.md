@@ -471,9 +471,19 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   supuestos, respuestas y el texto editable; lo editado se guarda en `final`
   campo por campo y gana sobre el borrador. `/admin/ficha/<id>` es la hoja
   carta que se imprime a PDF y se envía.
+- **Niveles** (`levels` en la definición; migración `20261212000001`): el
+  formulario siempre produce el primero (Express, con el modelo del chat). Si
+  el prospecto contrata algo más profundo, en la revisión se elige otro nivel
+  —en 3dev, Operación con Sonnet 5.5 y Hoja de ruta con Opus 5.5— y se agregan
+  las notas de la entrevista; se vuelve a redactar con el modelo, el esfuerzo y
+  las instrucciones de ese nivel. Las notas entran como hechos (sus cifras
+  pasan el chequeo). Las cifras y la recomendación no cambian de nivel: un
+  modelo más grande escribe mejor, no calcula. Cada modelo de un nivel necesita
+  precio en `app/admin/pricing.ts` (lo revisa la autoprueba). La revisión
+  espera la redacción: `maxDuration = 300` en esa página.
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
 - Falta: `scripts/forget-contact.mjs` no borra diagnósticos (se borran por id
-  en Supabase) y los niveles 2 y 3 del diagnóstico no existen.
+  en Supabase).
 
 ## Hoja de ruta (visión del modelo de negocio, no estado actual)
 

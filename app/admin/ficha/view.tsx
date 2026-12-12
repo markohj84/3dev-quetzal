@@ -5,7 +5,7 @@ import './ficha.css';
 
 const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'long' });
 
-export function FichaView({ row, org, fontClass }: { row: DiagnosticRow; org: string; fontClass: string }) {
+export function FichaView({ row, org, level, fontClass }: { row: DiagnosticRow; org: string; level: string; fontClass: string }) {
   const text = reportText(row);
   const top = row.result.opportunities.find((o) => o.id === row.result.recommended);
   const next = row.result.opportunities.filter((o) => o.id !== row.result.recommended).slice(0, 2);
@@ -19,7 +19,7 @@ export function FichaView({ row, org, fontClass }: { row: DiagnosticRow; org: st
             <b>{org}</b>
           </div>
           <div className="ficha-meta">
-            <small>Diagnóstico de IA · Express</small>
+            <small>Diagnóstico de IA · {level}</small>
             <h1>{row.contact.negocio}</h1>
             <small>{fecha.format(new Date(row.at))}</small>
           </div>

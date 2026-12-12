@@ -4,6 +4,7 @@ import { Space_Grotesk } from 'next/font/google';
 import { requireAdmin } from '../../access';
 import { listTenants } from '../../../assistant';
 import { FichaView } from '../view';
+import { loadDefinition } from '../../../diagnostico/definition';
 import type { DiagnosticRow } from '../../../../core/diagnostic/store';
 
 const font = Space_Grotesk({ subsets: ['latin'], variable: '--font-ficha', display: 'swap' });
@@ -20,6 +21,8 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   if (error) throw error;
   if (!data) notFound();
   const row = data as DiagnosticRow;
-  const org = (await listTenants()).find((e) => e.config.id === row.client_id)?.config.organization ?? row.client_id;
-  return <FichaView row={row} org={org} fontClass={font.variable} />;
+  const entry = (await listTenants()).find((e) => e.config.id === row.client_id);
+  const def = entry ? await loadDefinition(entry.folder) : null;
+  const level = def?.levels.find((l) => l.id === row.level)?.label ?? 'Express';
+  return <FichaView row={row} org={entry?.config.organization ?? row.client_id} level={level} fontClass={font.variable} />;
 }
