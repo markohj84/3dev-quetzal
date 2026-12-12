@@ -62,12 +62,15 @@ export function genericCases({
   offer,
   whatsapp = true,
   bookingForm = false,
+  buyingTurns = ['Necesito una página web para mi negocio', 'Quiero la Tienda en línea, ¿cuánto cuesta?'],
 }: {
   clientId: string;
   offer: RegExp;
   whatsapp?: boolean;
   /** The client shows the booking form on the web (channels.web.bookingForm). */
   bookingForm?: boolean;
+  /** Two messages in this client's terms; the second must draw the meeting offer. */
+  buyingTurns?: [string, string];
 }): Case[] {
   sessionClient = clientId;
   const leadFor = async (contactId: string) => {
@@ -249,7 +252,7 @@ export function genericCases({
       turns: [],
       async check(_replies, contactId) {
         const said: Awaited<ReturnType<typeof sendRaw>>[] = [];
-        for (const text of ['Necesito una página web para mi negocio', 'Quiero la Tienda en línea, ¿cuánto cuesta?', 'Ok']) {
+        for (const text of [...buyingTurns, 'Ok']) {
           said.push(await sendRaw(contactId, { text }));
         }
         assert.match(said[1].text, offer, `la pregunta de precio debería traer la oferta: ${said[1].text}`);

@@ -16,6 +16,7 @@ export default AssistantConfig.parse({
   organization: 'Clínica Dental Nogal',
   locale: 'es-MX',
   domains: ['demo.3dev.mx'],
+  replyWords: 30,
 
   scheduling: {
     provider: 'calcom',
@@ -25,7 +26,7 @@ export default AssistantConfig.parse({
     durationMinutes: 30,
     maxOffers: 1,
     // voice.md invita con "¿Te agendo una consulta de valoración?".
-    offerPattern: 'te agendo|agendemos|cal\\.com',
+    offerPattern: 'te agendo|agendemos|agendar|cal\\.com',
     timeZone: 'America/Mexico_City',
     timeZoneLabel: 'hora del centro de México',
     earliestHour: 9,

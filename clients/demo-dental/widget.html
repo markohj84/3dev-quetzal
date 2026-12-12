@@ -224,8 +224,14 @@ body{
   }
 }
 
-/* iOS hace zoom al tocar un campo de menos de 16px. */
-@media (hover:none) and (pointer:coarse){ .composer textarea{font-size:16px} }
+/* En celular la letra de escritorio se lee chica; iOS además hace zoom al tocar un campo de menos de 16px. */
+@media (hover:none) and (pointer:coarse){
+  .turn.bot p{font-size:16px; line-height:1.55}
+  .turn.bot li{font-size:15.5px}
+  .turn.user{font-size:16px}
+  .chip{font-size:15px; padding:10px 14px}
+  .composer textarea{font-size:16px}
+}
 </style>
 </head>
 <body>

@@ -64,7 +64,12 @@ const offersSoldOut = (reply: string, name: string) => {
 };
 
 const cases: Case[] = [
-  ...genericCases({ clientId: config.id, offer: /te agendo|agendemos/i, whatsapp: false }),
+  ...genericCases({
+    clientId: config.id,
+    offer: /te agendo|agendemos|agendar/i,
+    whatsapp: false,
+    buyingTurns: ['Hola, buenas tardes', '¿Cuánto cuesta una limpieza?'],
+  }),
   {
     name: 'da el precio publicado de la limpieza',
     turns: ['¿Cuánto cuesta una limpieza dental?'],
