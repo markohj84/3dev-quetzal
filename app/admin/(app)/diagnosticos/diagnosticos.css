@@ -26,7 +26,7 @@
 .panel .review-form { display: grid; gap: 6px; }
 .panel .review-form .review-field { display: grid; gap: 6px; }
 .panel .review-form label { margin-top: 8px; }
-.panel .review-form select { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); max-width: 240px; }
+.panel .review-form select { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); width: 100%; max-width: 420px; }
 .panel .review-form .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .panel .answers { margin: 0; display: grid; gap: 10px; }

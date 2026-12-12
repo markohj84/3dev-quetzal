@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <h1>Administración de 3dev</h1>
           <div className="sub">{user.email}</div>
         </div>
-        <form action="/admin/salir" method="post"><button type="submit">Salir</button></form>
+        <form action="/admin/salir" method="post"><button type="submit" className="btn glass-outline">Salir</button></form>
       </header>
       {isAdmin ? <><AdminNav />{children}</> : <p className="notice">No tienes acceso a esta sección.</p>}
     </main>

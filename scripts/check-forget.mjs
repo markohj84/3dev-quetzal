@@ -16,7 +16,7 @@ const rows = async (table, clientId, column, value) => (await must(db.from(table
 
 async function cleanup() {
   for (const c of [A, B]) {
-    for (const table of ['usage', 'follow_ups', 'leads', 'contacts']) await must(db.from(table).delete().eq('client_id', c));
+    for (const table of ['usage', 'follow_ups', 'leads', 'contacts', 'diagnostics']) await must(db.from(table).delete().eq('client_id', c));
     for (const id of [PERSON, OTHER]) await kv.del(`session:${c}:${id}`);
   }
 }
@@ -50,12 +50,21 @@ try {
     { client_id: A, phone: '529990003333', reason: 'booked', at },
     { client_id: B, phone: '529990001111', reason: 'sent', at },
   ]));
+  // Diagnostics carry no contact_id: hers is found by the phone she typed, Luis's by his email.
+  const diagnostic = (clientId, contact) => ({ client_id: clientId, contact, answers: {}, result: { dimensions: [], opportunities: [], recommended: null } });
+  const [hers, onlyForm] = await must(db.from('diagnostics').insert([
+    diagnostic(A, { nombre: 'Ana', negocio: 'Clínica', whatsapp: '9990001111' }),
+    diagnostic(A, { nombre: 'Rosa', negocio: 'Hotel', correo: 'rosa@example.com' }),
+    diagnostic(A, { nombre: 'Luis', negocio: 'Escuela', correo: 'luis@example.com' }),
+    diagnostic(B, { nombre: 'Ana', negocio: 'Clínica', whatsapp: '9990001111' }),
+  ]).select('id'));
+  await must(db.from('usage').insert({ client_id: A, contact_id: `diagnostico-${hers.id}`, model: 'm', input_tokens: 10, output_tokens: 1 }));
   await kv.set(`session:${A}:${PERSON}`, { history: [], hasOffered: false }, { ex: 600 });
   await kv.set(`session:${A}:${OTHER}`, { history: [], hasOffered: false }, { ex: 600 });
 
   // Without the word, it only counts.
   const found = await forgetContact({ db, kv }, A, PERSON);
-  assert.deepEqual(found, { contacts: 1, messages: 2, leads: 1, usage: 1, followUps: 2, sessions: 1 }, 'cuenta lo que hay de esa persona');
+  assert.deepEqual(found, { contacts: 1, messages: 2, leads: 1, usage: 1, followUps: 2, diagnostics: 1, sessions: 1 }, 'cuenta lo que hay de esa persona');
   assert.equal(await rows('messages', A, 'contact_id', PERSON), 2, 'contar no borra');
 
   const erased = await forgetContact({ db, kv }, A, PERSON, { erase: true });
@@ -65,13 +74,22 @@ try {
   }
   assert.equal(await rows('follow_ups', A, 'phone', '529990001111') + await rows('follow_ups', A, 'phone', '529990002222'), 0, 'ni las marcas de seguimiento de sus dos teléfonos');
   assert.equal(await kv.get(`session:${A}:${PERSON}`), null, 'ni la conversación en curso');
-  assert.deepEqual(await forgetContact({ db, kv }, A, PERSON), { contacts: 0, messages: 0, leads: 0, usage: 0, followUps: 0, sessions: 0 }, 'una segunda pasada no encuentra nada');
+  assert.equal(await rows('diagnostics', A, 'id', hers.id), 0, 'ni su diagnóstico');
+  assert.equal(await rows('usage', A, 'contact_id', `diagnostico-${hers.id}`), 0, 'ni el costo de su borrador');
+  assert.deepEqual(await forgetContact({ db, kv }, A, PERSON), { contacts: 0, messages: 0, leads: 0, usage: 0, followUps: 0, diagnostics: 0, sessions: 0 }, 'una segunda pasada no encuentra nada');
+
+  // Someone who only filled in the form: by the id in the alert, or by their email.
+  assert.equal((await forgetContact({ db, kv }, A, `diagnostico-${onlyForm.id}`)).diagnostics, 1);
+  assert.equal((await forgetContact({ db, kv }, A, 'ROSA@example.com', { erase: true })).diagnostics, 1);
+  assert.equal(await rows('diagnostics', A, 'id', onlyForm.id), 0);
 
   // Nobody else is touched: not another person of the same client, not the same person at another client.
   assert.equal(await rows('messages', A, 'contact_id', OTHER), 1);
   assert.equal(await rows('leads', A, 'contact_id', OTHER), 1);
   assert.equal(await rows('usage', A, 'contact_id', OTHER), 1);
   assert.equal(await rows('follow_ups', A, 'phone', '529990003333'), 1);
+  assert.equal((await must(db.from('diagnostics').select('id').eq('client_id', A))).length, 1, 'el diagnóstico de Luis sigue');
+  assert.equal((await must(db.from('diagnostics').select('id').eq('client_id', B))).length, 1, 'el de Ana con otro negocio también');
   assert.ok(await kv.get(`session:${A}:${OTHER}`), 'la sesión de otra persona sigue');
   assert.equal(await rows('messages', B, 'contact_id', PERSON), 1, 'lo que habló con otro negocio es de ese negocio');
   assert.equal(await rows('follow_ups', B, 'phone', '529990001111'), 1);

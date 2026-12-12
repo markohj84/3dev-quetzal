@@ -348,7 +348,7 @@ cuesta una línea de log, nunca la respuesta ni el aviso. Pruebas contra la base
 Cuando alguien pide que se borren sus datos (el aviso de privacidad lo
 promete): `node --env-file=.env.local scripts/forget-contact.mjs <clientId>
 <contactId>` cuenta lo que hay de esa persona en ese cliente y, con `--borrar`,
-lo borra: contacto, mensajes, leads, uso, marcas de seguimiento y la sesión.
+lo borra: contacto, mensajes, leads, uso, marcas de seguimiento, diagnósticos y la sesión.
 No alcanza su cita en Cal.com, los correos de aviso ya enviados ni lo que un
 flujo de n8n haya copiado. Prueba: `scripts/check-forget.mjs`.
 
@@ -482,8 +482,11 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   precio en `app/admin/pricing.ts` (lo revisa la autoprueba). La revisión
   espera la redacción: `maxDuration = 300` en esa página.
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
-- Falta: `scripts/forget-contact.mjs` no borra diagnósticos (se borran por id
-  en Supabase).
+- **Borrado:** `scripts/forget-contact.mjs` también alcanza los diagnósticos.
+  No tienen `contact_id`: los encuentra por el teléfono o correo que dejó la
+  persona (los suyos de WhatsApp o los que escribió en el chat), y además
+  acepta el correo o `diagnostico-<id>` (el del aviso) para quien solo llenó
+  el formulario. Borra también el costo de su borrador en `usage`.
 
 ## Hoja de ruta (visión del modelo de negocio, no estado actual)
 
