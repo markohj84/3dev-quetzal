@@ -8,7 +8,11 @@ import './diagnostico.css';
 
 const font = Space_Grotesk({ subsets: ['latin'], variable: '--font-diag', display: 'swap' });
 
-export const metadata: Metadata = { title: 'Diagnóstico de IA', description: 'Descubre dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve.' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { folder } = await getAssistantOr404();
+  const def = await loadDefinition(folder);
+  return { title: def?.name ?? 'Diagnóstico', description: 'Descubre dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve.' };
+}
 export const dynamic = 'force-dynamic';
 // The draft runs in after(), on this request's time.
 export const maxDuration = 120;
@@ -37,7 +41,7 @@ export default async function DiagnosticoPage() {
     <main className={`diag ${font.variable}`}>
       <header className="diag-hero">
         <span className="diag-mark" aria-hidden="true">{config.organization.trim()[0]?.toUpperCase()}</span>
-        <p className="diag-kicker">{config.organization} · Diagnóstico Express</p>
+        <p className="diag-kicker">{def.name} · {def.levels[0].label}</p>
         <h1>{def.title}</h1>
         <p>{def.intro}</p>
       </header>

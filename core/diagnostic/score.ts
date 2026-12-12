@@ -91,6 +91,9 @@ export interface DraftLevel {
 }
 
 export interface DiagnosticDefinition {
+  /** The product's name as the prospect sees it on the form, the ficha and the alert. */
+  name: string;
+  /** The form's headline: what the prospect gets, in their words. */
   title: string;
   intro: string;
   dimensions: { id: string; label: string }[];
@@ -290,6 +293,7 @@ export function checkDefinition(def: DiagnosticDefinition): string[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const offer = { id: 'x', name: 'Asistente', setup: 6000, monthly: null };
   const def: DiagnosticDefinition = {
+    name: 'n',
     title: 't',
     intro: 'i',
     draftRules: '',

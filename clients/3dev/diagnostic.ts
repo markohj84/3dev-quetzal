@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Answers, DiagnosticDefinition, Level, Offer, Savings } from '../../core/diagnostic/score.ts';
 
 /**
- * Diagnóstico de IA Express de 3dev: lo llena el prospecto en /diagnostico y
+ * Diagnóstico 3dev (niveles Express, Operación y Hoja de ruta): lo llena el prospecto en /diagnostico y
  * Marco lo revisa en /admin/diagnosticos antes de enviarlo.
  *
  * Los precios salen del lock de la oferta (offer.lock.json), nunca se escriben
@@ -72,7 +72,9 @@ const wantsAgent = (a: Answers) =>
   has(a, 'captura_manual', 'mucho') || has(a, 'seguimiento', 'no') || num(a, 'cotizacion_min') >= 30 || has(a, 'agenda', 'cuaderno');
 
 const definition: DiagnosticDefinition = {
-  title: 'Diagnóstico de IA para tu negocio',
+  // Nombre descriptivo a propósito: sin marca nueva junto a 3dev y Quetzal (decidido el 2026-12-11).
+  name: 'Diagnóstico 3dev',
+  title: 'Descubre qué puede hacer la IA por tu negocio',
   intro:
     'Contesta estas preguntas en unos 10 minutos. Con tus respuestas preparamos un diagnóstico de una página: dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve, con el ahorro estimado. Lo revisa una persona antes de enviártelo.',
   dimensions: [

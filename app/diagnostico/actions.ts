@@ -84,7 +84,7 @@ export async function submitDiagnostic(_prev: FormState, form: FormData): Promis
   const row = { id, contact, answers: checked.answers, result };
   // The draft takes a while and the alert must not wait on it: both after the answer.
   after(async () => {
-    await announceDiagnostic(assistant, row).catch((e) => console.error('diagnostic alert failed', e));
+    await announceDiagnostic(assistant, def, row).catch((e) => console.error('diagnostic alert failed', e));
     await draftDiagnostic(assistant, def, row);
   });
   return { status: 'sent' };

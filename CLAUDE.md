@@ -437,7 +437,10 @@ cuenta. Nunca corta el servicio: pasado el plan el asistente sigue contestando
 y el excedente se cobra a mano. Fuera de la v1: citas (viven en
 Cal.com con la llave de cada cliente) y detalle por cliente.
 
-## Diagnóstico de IA Express
+## Diagnóstico 3dev
+
+Nombre descriptivo a propósito (`name` en la definición): sin una marca nueva
+junto a 3dev y Quetzal. Niveles: Express, Operación y Hoja de ruta.
 
 `/diagnostico` en el dominio de un cliente que tenga `clients/<id>/diagnostic.ts`
 (hoy solo 3dev; sin ese archivo, 404). Es un formulario público: el prospecto

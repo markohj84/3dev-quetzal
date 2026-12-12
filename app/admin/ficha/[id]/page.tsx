@@ -24,5 +24,5 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   const entry = (await listTenants()).find((e) => e.config.id === row.client_id);
   const def = entry ? await loadDefinition(entry.folder) : null;
   const level = def?.levels.find((l) => l.id === row.level)?.label ?? 'Express';
-  return <FichaView row={row} org={entry?.config.organization ?? row.client_id} level={level} fontClass={font.variable} />;
+  return <FichaView row={row} org={entry?.config.organization ?? row.client_id} name={def?.name ?? 'Diagnóstico'} level={level} fontClass={font.variable} />;
 }

@@ -47,7 +47,7 @@ export async function draftDiagnostic(
   }
 }
 
-export async function announceDiagnostic(assistant: Assistant, row: Pick<DiagnosticRow, 'id' | 'contact' | 'result'>) {
+export async function announceDiagnostic(assistant: Assistant, def: DiagnosticDefinition, row: Pick<DiagnosticRow, 'id' | 'contact' | 'result'>) {
   const { config, secrets } = assistant;
   const top = row.result.opportunities.find((o) => o.id === row.result.recommended);
   const contacto = [row.contact.whatsapp, row.contact.correo].filter(Boolean).join(' · ');
@@ -58,7 +58,7 @@ export async function announceDiagnostic(assistant: Assistant, row: Pick<Diagnos
     captured: {
       nombre: row.contact.nombre,
       contacto,
-      necesidad: `Diagnóstico de IA de ${row.contact.negocio}${top ? ` — sugiere ${top.offer.name}` : ''}. Revísalo antes de enviarlo.`,
+      necesidad: `${def.name} de ${row.contact.negocio}${top ? ` — sugiere ${top.offer.name}` : ''}. Revísalo antes de enviarlo.`,
     },
     panelUrl: reviewUrl(config, row.id),
   });
