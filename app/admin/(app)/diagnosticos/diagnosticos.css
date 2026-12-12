@@ -39,3 +39,9 @@
 .panel nav.admin-nav a { padding: 8px 12px; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .panel nav.admin-nav a[aria-current='page'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 .panel .item .preview .on { color: var(--brand-ink); font-weight: 600; }
+
+.panel .stack { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.panel .stack li { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--sunken); }
+.panel .stack small { color: var(--muted); font-size: 13px; }
+.panel .pill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.panel .pill.warn { background: var(--warn-soft); color: var(--warn-ink); }

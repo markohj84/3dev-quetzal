@@ -15,6 +15,8 @@ export const Draft = z.object({
   oportunidad: z.string().min(1).max(3000),
   riesgos: z.string().max(1500),
   siguientePaso: z.string().min(1).max(600),
+  /** Only the deeper levels ask for it. */
+  tecnologia: z.string().max(3000).optional(),
 });
 export type Draft = z.infer<typeof Draft>;
 
@@ -67,6 +69,7 @@ export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: 
           supuestos: top.roi.assumptions,
         }
       : null,
+    tecnologia: (result.stack ?? []).map((s) => ({ capa: s.layer, eleccion: s.choice, porQue: s.why, estado: s.status, costoMensualUsd: s.monthlyUsd ?? null })),
     otrasOportunidades: result.opportunities.filter((o) => o.id !== result.recommended).slice(0, 2).map((o) => o.title),
     // What the reviewer learned in the interview: facts too, so its figures pass the check.
     notasDeLaSesion: notes?.trim() || null,
@@ -107,7 +110,7 @@ export function checkDraft(raw: string, facts: unknown): DraftCheck | null {
   const result = Draft.safeParse(parsed);
   if (!result.success) return null;
   const known = new Set(numbersIn(JSON.stringify(facts)));
-  const text = [result.data.resumen, ...Object.values(result.data.evidencia), result.data.oportunidad, result.data.riesgos, result.data.siguientePaso].join(' ');
+  const text = [result.data.resumen, ...Object.values(result.data.evidencia), result.data.oportunidad, result.data.riesgos, result.data.siguientePaso, result.data.tecnologia ?? ''].join(' ');
   const unverifiedNumbers = [...new Set(numbersIn(text).filter((n) => !known.has(n)))];
   return { draft: result.data, unverifiedNumbers };
 }

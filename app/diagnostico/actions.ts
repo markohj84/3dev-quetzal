@@ -9,6 +9,7 @@ import { announceDiagnostic, draftDiagnostic } from './process';
 import { createRateLimiter } from '../../core/store/session-store';
 import { createDiagnosticStore, type DiagnosticContact } from '../../core/diagnostic/store';
 import { diagnose, validateAnswers } from '../../core/diagnostic/score';
+import { costUsd } from '../admin/pricing';
 
 export interface FormState {
   status: 'idle' | 'error' | 'sent';
@@ -72,7 +73,7 @@ export async function submitDiagnostic(_prev: FormState, form: FormData): Promis
   const allowed = await limiter.check(`diagnostico:${assistant.config.id}:${ip}`).catch(() => true);
   if (!allowed) return { status: 'error', errors: ['_'], values, message: 'Recibimos varios diagnósticos desde tu conexión. Intenta de nuevo en una hora.' };
 
-  const result = diagnose(def, checked.answers);
+  const result = diagnose(def, checked.answers, { costUsd });
   let id: string;
   try {
     id = await createDiagnosticStore(assistant.config.id).save(contact, checked.answers, result);

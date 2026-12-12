@@ -38,6 +38,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const def = await loadDefinition('3dev');
   if (def) {
     // A clinic flooded on WhatsApp that goes quiet at night: the assistant wins, with figures traceable to the answers.
+    const prices = { costUsd };
     const result = diagnose(def, {
       ticket: 1500,
       ventas_mes: 40,
@@ -48,8 +49,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       info_escrita: 'parcial',
       datos_sensibles: 'algunos',
       seguimiento: 'manual',
-    });
+    }, prices);
     assert.equal(result.recommended, 'asistente-whatsapp');
+    // The stack: WhatsApp channel, the fast model with a cost, knowledge still to write.
+    const layer = (name: string) => result.stack?.find((s) => s.layer === name);
+    assert.match(layer('Canal')!.choice, /WhatsApp/);
+    assert.equal(layer('Modelo de IA')!.choice, 'Claude Haiku 5.5');
+    assert.ok((layer('Modelo de IA')!.monthlyUsd ?? 0) > 0, 'el modelo trae costo mensual');
+    assert.equal(layer('Conocimiento del negocio')!.status, 'por validar');
+    assert.equal(layer('Integraciones'), undefined, 'sin automatización no hay integraciones');
     const top = result.opportunities[0];
     // 50 × 30 × 0.6 × 2 / 60 = 30 h × $50 + 40 × 0.1 × 1,500 × 0.3 = 1,500 + 1,800.
     assert.equal(top.roi.hoursPerMonth, 30);
@@ -70,8 +78,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       cotizacion_min: 90,
       seguimiento: 'no',
       integrados: 'si',
-    });
+      sistemas: ['pos', 'excel'],
+      sistemas_nombres: 'Contpaqi',
+    }, { costUsd });
     assert.equal(busy.recommended, 'agente');
+    // High tickets and long quotes: the careful model, n8n, and the client's systems to validate.
+    assert.equal(busy.stack?.find((s) => s.layer === 'Modelo de IA')?.choice, 'Claude Sonnet 5.5');
+    assert.match(busy.stack?.find((s) => s.layer === 'Automatización')?.choice ?? '', /n8n/);
+    const integ = busy.stack?.find((s) => s.layer === 'Integraciones');
+    assert.equal(integ?.status, 'por validar');
+    assert.match(integ?.choice ?? '', /punto de venta.*Contpaqi/);
   }
 
   console.log(`diagnostico/definition.ts self-check passed (${checked} cliente(s) con diagnóstico)`);

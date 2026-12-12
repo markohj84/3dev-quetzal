@@ -1,4 +1,4 @@
-import { LIGHT_LABEL, peso, reportText } from '../diagnosticos';
+import { LIGHT_LABEL, dolares, peso, reportText } from '../diagnosticos';
 import { PrintButton } from './print-button';
 import type { DiagnosticRow } from '../../../core/diagnostic/store';
 import './ficha.css';
@@ -52,6 +52,27 @@ export function FichaView({ row, org, name, level, fontClass }: { row: Diagnosti
             <p className="ficha-fine">Estimación con tus respuestas y estos supuestos: {top.roi.assumptions.map((a) => a[0].toLowerCase() + a.slice(1)).join('; ')}.</p>
           </section>
         )}
+
+        {row.result.stack?.length ? (
+          <section>
+            <h2>Cómo lo construiríamos</h2>
+            <table className="ficha-stack">
+              <tbody>
+                {row.result.stack.map((s) => (
+                  <tr key={s.layer}>
+                    <th>{s.layer}</th>
+                    <td>
+                      {s.choice}
+                      {s.monthlyUsd != null ? <span className="ficha-cost"> · IA: {dolares(s.monthlyUsd)} al mes estimado</span> : null}
+                      {s.status === 'por validar' ? <span className="ficha-check"> · por validar</span> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {text.tecnologia && <p className="ficha-tech">{text.tecnologia}</p>}
+          </section>
+        ) : null}
 
         {text.riesgos && (
           <section>

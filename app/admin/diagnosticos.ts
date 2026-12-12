@@ -6,6 +6,8 @@ import type { DiagnosticRow } from '../../core/diagnostic/store.ts';
 export const STATUS_LABEL = { nuevo: 'Por revisar', revisado: 'Revisado', enviado: 'Enviado' } as const;
 export const LIGHT_LABEL = { rojo: 'Urgente', amarillo: 'Mejorable', verde: 'Bajo control' } as const;
 
+export const dolares = (n: number) => `US$${n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')}`;
+
 export const peso = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /** claude-opus-5-5 → Claude Opus 5.5; anything else as it came. */
@@ -26,6 +28,7 @@ export function reportText(row: Pick<DiagnosticRow, 'draft' | 'final'>): Draft {
     oportunidad: f.oportunidad ?? draft?.oportunidad ?? '',
     riesgos: f.riesgos ?? draft?.riesgos ?? '',
     siguientePaso: f.siguientePaso ?? draft?.siguientePaso ?? '',
+    tecnologia: f.tecnologia ?? draft?.tecnologia ?? '',
   };
 }
 
@@ -52,7 +55,7 @@ export function answerRows(def: DiagnosticDefinition | null, answers: Record<str
 export function finalFromForm(form: FormData): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of form.entries()) {
-    if (!(k === 'resumen' || k === 'oportunidad' || k === 'riesgos' || k === 'siguientePaso' || k.startsWith('evidencia.'))) continue;
+    if (!(k === 'resumen' || k === 'oportunidad' || k === 'riesgos' || k === 'siguientePaso' || k === 'tecnologia' || k.startsWith('evidencia.'))) continue;
     const text = String(v).trim().slice(0, 1200);
     if (text) out[k] = text;
   }
@@ -61,8 +64,8 @@ export function finalFromForm(form: FormData): Record<string, string> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const draft = { draft: { resumen: 'A', evidencia: { atencion: 'x', datos: 'y' }, oportunidad: 'B', riesgos: 'C', siguientePaso: 'D' }, unverifiedNumbers: [] };
-  assert.deepEqual(reportText({ draft, final: null }), draft.draft);
-  assert.deepEqual(reportText({ draft, final: { resumen: 'A2', 'evidencia.datos': 'y2' } }), { ...draft.draft, resumen: 'A2', evidencia: { atencion: 'x', datos: 'y2' } });
+  assert.deepEqual(reportText({ draft, final: null }), { ...draft.draft, tecnologia: '' });
+  assert.deepEqual(reportText({ draft, final: { resumen: 'A2', 'evidencia.datos': 'y2', tecnologia: 'T' } }), { ...draft.draft, resumen: 'A2', evidencia: { atencion: 'x', datos: 'y2' }, tecnologia: 'T' });
   assert.deepEqual(reportText({ draft: null, final: null }).resumen, '');
 
   const form = new FormData();

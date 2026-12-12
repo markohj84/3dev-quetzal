@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Answers, DiagnosticDefinition, Level, Offer, Savings } from '../../core/diagnostic/score.ts';
+import type { Answers, DiagnosticDefinition, Level, Offer, Savings, StackContext, StackItem } from '../../core/diagnostic/score.ts';
 
 /**
  * Diagnóstico 3dev (niveles Express, Operación y Hoja de ruta): lo llena el prospecto en /diagnostico y
@@ -71,12 +71,118 @@ function agentSavings(a: Answers): Savings {
 const wantsAgent = (a: Answers) =>
   has(a, 'captura_manual', 'mucho') || has(a, 'seguimiento', 'no') || num(a, 'cotizacion_min') >= 30 || has(a, 'agenda', 'cuaderno');
 
+/**
+ * Costo del modelo: supuestos por conversación, para estimar, no para cobrar.
+ * Reemplázalos con el costo real por persona que muestra /admin cuando haya datos.
+ */
+const TURNS_PER_CONVERSATION = 4;
+const MESSAGES_PER_CONVERSATION = 4;
+const TOKENS_PER_TURN = { input: 1_500, output: 300, cacheRead: 8_000, cacheWrite: 0 };
+
+function conversationsPerMonth(a: Answers): number {
+  return Math.round((num(a, 'mensajes_dia') * 30) / MESSAGES_PER_CONVERSATION);
+}
+
+function modelCost(ctx: StackContext, model: string, conversations: number): number | null {
+  const perTurn = ctx.costUsd(model, TOKENS_PER_TURN);
+  return perTurn === null ? null : Math.round(perTurn * TURNS_PER_CONVERSATION * conversations * 100) / 100;
+}
+
+const SYSTEMS: Record<string, string> = {
+  pos: 'tu punto de venta',
+  crm: 'tu CRM',
+  facturacion: 'tu sistema de facturación',
+  excel: 'tus hojas de Excel o Google Sheets',
+};
+
+/**
+ * Lo que 3dev implementa hoy, capa por capa. Solo se recomienda lo que 3dev
+ * sabe construir; lo que depende de un sistema del cliente queda "por validar".
+ */
+function stack(a: Answers, recommended: string | null, ctx: StackContext): StackItem[] {
+  if (!recommended) return [];
+  const items: StackItem[] = [];
+  const wantsWhatsApp = recommended !== 'asistente-web' && has(a, 'canales', 'whatsapp');
+
+  items.push({
+    layer: 'Canal',
+    choice: wantsWhatsApp ? 'WhatsApp Business Platform (API de Meta) + chat en tu sitio' : 'Chat en tu sitio web o por enlace',
+    why: wantsWhatsApp
+      ? 'Ahí te escriben tus clientes. Requiere un número que no esté dado de alta en la app WhatsApp Business; Meta cobra por mensaje, aparte.'
+      : 'Contesta donde ya te buscan, sin depender de WhatsApp.',
+    status: wantsWhatsApp && has(a, 'sistemas', 'whatsapp_business') ? 'por validar' : 'listo',
+  });
+
+  // Más cuidado cuando un error cuesta: datos sensibles, cotizaciones largas o tickets altos.
+  const careful = has(a, 'datos_sensibles', 'salud_finanzas') || num(a, 'cotizacion_min') >= 30 || num(a, 'ticket') >= 20_000;
+  const model = careful ? 'claude-sonnet-5-5' : 'claude-haiku-5-5';
+  const conversations = conversationsPerMonth(a);
+  items.push({
+    layer: 'Modelo de IA',
+    choice: careful ? 'Claude Sonnet 5.5' : 'Claude Haiku 5.5',
+    why:
+      (careful
+        ? 'Tus respuestas tienen más en juego (datos sensibles, cotizaciones largas o tickets altos): conviene el modelo más cuidadoso.'
+        : 'Para preguntas frecuentes, agenda y avisos, el modelo rápido contesta igual de bien a una fracción del costo.') +
+      ` Estimado con unas ${conversations.toLocaleString('en-US')} conversaciones al mes.`,
+    status: 'listo',
+    monthlyUsd: modelCost(ctx, model, conversations),
+  });
+
+  items.push({
+    layer: 'Conocimiento del negocio',
+    choice: has(a, 'info_escrita', 'completa') ? 'Tu información escrita, revisada a mano' : 'Escribir juntos tus precios, políticas y respuestas frecuentes',
+    why: 'El asistente solo afirma lo que está escrito ahí; lo que no sabe, lo pasa a una persona.',
+    status: has(a, 'info_escrita', 'completa') ? 'listo' : 'por validar',
+  });
+
+  if (!has(a, 'agenda', 'no_aplica') && a.agenda !== undefined) {
+    items.push({
+      layer: 'Agenda',
+      choice: has(a, 'agenda', 'sistema') ? 'Conectar tu agenda en línea actual' : 'Cal.com, conectado a tu calendario de Google u Outlook',
+      why: 'El asistente agenda dentro de la conversación con horarios reales.',
+      status: has(a, 'agenda', 'sistema') ? 'por validar' : 'listo',
+    });
+  }
+
+  const automation = recommended === 'agente';
+  items.push({
+    layer: 'Automatización',
+    choice: automation ? 'n8n, con aprobación humana en lo sensible' : 'No hace falta todavía',
+    why: automation
+      ? 'Cotizaciones, captura de datos y seguimiento corren solos; lo delicado espera tu visto bueno.'
+      : 'Primero que el asistente conteste y agende; la automatización entra cuando haya volumen para justificarla.',
+    status: 'listo',
+  });
+
+  const systems = Array.isArray(a.sistemas) ? (a.sistemas as string[]).filter((x) => SYSTEMS[x]) : [];
+  if (automation && systems.length) {
+    const named = typeof a.sistemas_nombres === 'string' && a.sistemas_nombres ? ` (nos dijiste: ${a.sistemas_nombres})` : '';
+    items.push({
+      layer: 'Integraciones',
+      choice: `Conectar ${systems.map((x) => SYSTEMS[x]).join(', ')}${named}`,
+      why: 'Para que los datos no se copien a mano. Depende de que cada sistema permita conectarse (API o exportación).',
+      status: 'por validar',
+    });
+  }
+
+  items.push({
+    layer: 'Datos y privacidad',
+    choice: has(a, 'datos_sensibles', 'salud_finanzas')
+      ? 'Aviso de privacidad (LFPDPPP), sin datos de salud o finanzas en el asistente y aprobación humana'
+      : 'Aviso de privacidad (LFPDPPP) y conversaciones guardadas 12 meses',
+    why: 'Los datos de tus clientes son tuyos y se pueden exportar.',
+    status: 'listo',
+  });
+  return items;
+}
+
 const definition: DiagnosticDefinition = {
   // Nombre descriptivo a propósito: sin marca nueva junto a 3dev y Quetzal (decidido el 2026-12-11).
   name: 'Diagnóstico 3dev',
   title: 'Descubre qué puede hacer la IA por tu negocio',
   intro:
-    'Contesta estas preguntas en unos 10 minutos. Con tus respuestas preparamos un diagnóstico de una página: dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve, con el ahorro estimado. Lo revisa una persona antes de enviártelo.',
+    'Contesta estas preguntas en unos 10 minutos. Con tus respuestas preparamos tu diagnóstico: dónde pierde tiempo o clientes tu negocio, qué solución de IA lo resuelve, con qué tecnología se construiría y el ahorro estimado. Lo revisa una persona antes de enviártelo.',
   dimensions: [
     { id: 'atencion', label: 'Atención y ventas' },
     { id: 'operacion', label: 'Operación' },
@@ -247,6 +353,13 @@ const definition: DiagnosticDefinition = {
       ],
     },
     {
+      id: 'sistemas_nombres',
+      section: 'herramientas',
+      kind: 'text',
+      label: 'Opcional: ¿cómo se llaman? (por ejemplo: Contpaqi, Shopify, Google Calendar)',
+      maxLength: 300,
+    },
+    {
       id: 'integrados',
       section: 'herramientas',
       kind: 'choice',
@@ -359,6 +472,7 @@ const definition: DiagnosticDefinition = {
       ],
     },
   ],
+  stack,
   economics(a) {
     const assumptions: string[] = [];
     let costPerHour = 50;
@@ -385,6 +499,7 @@ const definition: DiagnosticDefinition = {
         'Usa las notas de la sesión como evidencia principal y cítalas en la evidencia de cada área.',
         'En "oportunidad" escribe de 2 a 3 párrafos: el problema con su evidencia, cómo lo resuelve la oferta recomendada, el alcance (canales, volumen, qué se conecta) y qué pasa si no se hace nada.',
         'En "riesgos" detalla qué decisiones necesitan aprobación humana y qué datos toca la solución.',
+        'Agrega la llave "tecnologia": 1 a 2 párrafos que expliquen la tecnología de HECHOS.tecnologia en palabras del dueño y qué hay que validar de sus sistemas. No recomiendes herramientas que no estén en HECHOS.',
       ].join('\n'),
     },
     {
@@ -398,6 +513,7 @@ const definition: DiagnosticDefinition = {
         'Usa las notas de la sesión como evidencia principal.',
         'En "oportunidad" escribe de 3 a 5 párrafos: el piloto recomendado y por qué va primero, cómo siguen las otras oportunidades en orden, qué debe estar listo antes de cada una (información, sistemas, personas) y cómo se medirá el avance.',
         'En "riesgos" cubre gobernanza: datos personales (LFPDPPP), aprobación humana y quién es responsable de qué.',
+        'Agrega la llave "tecnologia": 2 a 3 párrafos con la evaluación técnica: la arquitectura de HECHOS.tecnologia, el orden en que se conectan los sistemas del cliente, qué falta validar y el costo mensual del modelo si está en HECHOS. No recomiendes herramientas que no estén en HECHOS.',
       ].join('\n'),
     },
   ],

@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '../../../access';
-import { LIGHT_LABEL, STATUS_LABEL, answerRows, finalFromForm, modelLabel, peso, reportText } from '../../../diagnosticos';
+import { LIGHT_LABEL, STATUS_LABEL, answerRows, dolares, finalFromForm, modelLabel, peso, reportText } from '../../../diagnosticos';
 import { assistantFor, listTenants } from '../../../../assistant';
 import { loadDefinition } from '../../../../diagnostico/definition';
 import { draftDiagnostic } from '../../../../diagnostico/process';
@@ -137,6 +137,26 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
         )}
       </section>
 
+      <section className="card">
+        <h3>Tecnología recomendada</h3>
+        {result.stack?.length ? (
+          <ul className="stack">
+            {result.stack.map((s) => (
+              <li key={s.layer}>
+                <div className="row-top">
+                  <b>{s.layer}</b>
+                  <span className={s.status === 'por validar' ? 'pill warn' : 'pill'}>{s.status}</span>
+                </div>
+                <span>{s.choice}{s.monthlyUsd != null ? ` · ${dolares(s.monthlyUsd)}/mes estimado` : ''}</span>
+                <small>{s.why}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="sub">Este diagnóstico se guardó antes de que existiera la recomendación de tecnología.</p>
+        )}
+      </section>
+
       {levels.length > 1 && (
         <section className="card">
           <h3>Nivel del diagnóstico</h3>
@@ -201,6 +221,8 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
           <textarea id="oportunidad" name="oportunidad" rows={5} defaultValue={text.oportunidad} />
           <label htmlFor="riesgos">Riesgos y reglas</label>
           <textarea id="riesgos" name="riesgos" rows={3} defaultValue={text.riesgos} />
+          <label htmlFor="tecnologia">Evaluación técnica (opcional; la redactan los niveles profundos)</label>
+          <textarea id="tecnologia" name="tecnologia" rows={4} defaultValue={text.tecnologia ?? ''} />
           <label htmlFor="siguientePaso">Siguiente paso</label>
           <textarea id="siguientePaso" name="siguientePaso" rows={2} defaultValue={text.siguientePaso} />
           <label htmlFor="status">Estado</label>

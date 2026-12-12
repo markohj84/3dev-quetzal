@@ -90,6 +90,22 @@ export interface DraftLevel {
   instructions?: string;
 }
 
+/** One layer of how the solution would be built: chosen by rules, never by the model. */
+export interface StackItem {
+  layer: string;
+  choice: string;
+  why: string;
+  /** "por validar" when it depends on a system of the client's that nobody has looked at yet. */
+  status: 'listo' | 'por validar';
+  /** What running it costs a month, when the rules can estimate it. */
+  monthlyUsd?: number | null;
+}
+
+/** What the app lends the rules: prices live outside core/ (the admin's pricing table). */
+export interface StackContext {
+  costUsd(model: string, usage: { input: number; output: number; cacheRead: number; cacheWrite: number }): number | null;
+}
+
 export interface DiagnosticDefinition {
   /** The product's name as the prospect sees it on the form, the ficha and the alert. */
   name: string;
@@ -101,6 +117,8 @@ export interface DiagnosticDefinition {
   questions: Question[];
   opportunities: Opportunity[];
   economics(a: Answers): Economics;
+  /** How the recommendation would be built, layer by layer. Optional: without it the report has no stack. */
+  stack?(a: Answers, recommended: string | null, ctx: StackContext): StackItem[];
   /** At least one; the first is the default. */
   levels: DraftLevel[];
   /** Kept for the review: what the drafted text may and may not say. */
@@ -141,6 +159,8 @@ export interface DiagnosticResult {
   opportunities: RankedOpportunity[];
   /** The single recommendation: the top-ranked opportunity, or none. */
   recommended: string | null;
+  /** Absent on diagnostics saved before the stack existed. */
+  stack?: StackItem[];
 }
 
 export function light(score: number | null): Light | null {
@@ -234,7 +254,9 @@ export function computeRoi(savings: Savings, economics: Economics, offer: Offer,
 /** Impact times feasibility, less the risk: a big win that cannot be built or could hurt ranks below a sure one. */
 export const priority = (impact: Level, feasibility: Level, risk: Level) => impact * feasibility - risk;
 
-export function diagnose(def: DiagnosticDefinition, answers: Answers): DiagnosticResult {
+const noPrices: StackContext = { costUsd: () => null };
+
+export function diagnose(def: DiagnosticDefinition, answers: Answers, ctx: StackContext = noPrices): DiagnosticResult {
   const economics = def.economics(answers);
   const opportunities = def.opportunities
     .filter((o) => o.applies(answers))
@@ -255,7 +277,9 @@ export function diagnose(def: DiagnosticDefinition, answers: Answers): Diagnosti
     })
     // Stable: on a tie, the order the client wrote them in decides.
     .sort((x, y) => y.priority - x.priority);
-  return { dimensions: scoreDimensions(def, answers), opportunities, recommended: opportunities[0]?.id ?? null };
+  const recommended = opportunities[0]?.id ?? null;
+  const stack = def.stack?.(answers, recommended, ctx);
+  return { dimensions: scoreDimensions(def, answers), opportunities, recommended, ...(stack ? { stack } : {}) };
 }
 
 /** For a client's own self-test: references that would only fail in front of a prospect. */
@@ -342,6 +366,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const r = diagnose(def, a);
   assert.deepEqual(r.opportunities.map((o) => o.id), ['grande', 'chico']);
   assert.equal(r.recommended, 'grande');
+  assert.equal(r.stack, undefined, 'sin reglas de stack no hay stack');
+  const withStack = diagnose(
+    { ...def, stack: (_a, rec, ctx) => [{ layer: 'Modelo', choice: rec ?? '-', why: 'w', status: 'listo', monthlyUsd: ctx.costUsd('m', { input: 1, output: 0, cacheRead: 0, cacheWrite: 0 }) }] },
+    a,
+    { costUsd: () => 2 },
+  );
+  assert.deepEqual(withStack.stack, [{ layer: 'Modelo', choice: 'grande', why: 'w', status: 'listo', monthlyUsd: 2 }], 'las reglas reciben la recomendación y los precios');
   assert.equal(r.opportunities[0].priority, 18);
   // 20 h × 50 + 2 ventas × 1000 × 0.3 = 1,600 al mes; 6000 / 1600 = 3.75 → 3.8 meses.
   assert.equal(r.opportunities[0].roi.monthlySavings, 1600);

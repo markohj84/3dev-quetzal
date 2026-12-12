@@ -485,6 +485,17 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   precio en `app/admin/pricing.ts` (lo revisa la autoprueba). La revisión
   espera la redacción: `maxDuration = 300` en esa página.
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
+- **Tecnología** (`stack` en la definición): reglas que eligen, capa por capa,
+  con qué se construiría la recomendación (canal, modelo de IA, conocimiento,
+  agenda, automatización, integraciones, privacidad). Solo recomiendan lo que
+  el cliente de la plataforma sabe construir; lo que depende de un sistema del
+  prospecto queda "por validar". El costo mensual del modelo sale de
+  `app/admin/pricing.ts` (se presta a la regla como `StackContext`, porque
+  `core/` no lee precios) y de supuestos de tokens por conversación que viven
+  en la definición: reemplazarlos por el costo real por persona de `/admin`
+  cuando haya datos. Se guarda en `result.stack` al enviar el formulario; los
+  diagnósticos anteriores no lo traen. Los niveles profundos piden además una
+  evaluación técnica redactada (`tecnologia`) con el mismo chequeo de cifras.
 - **Borrado:** `scripts/forget-contact.mjs` también alcanza los diagnósticos.
   No tienen `contact_id`: los encuentra por el teléfono o correo que dejó la
   persona (los suyos de WhatsApp o los que escribió en el chat), y además

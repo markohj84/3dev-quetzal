@@ -44,3 +44,11 @@ html:has(.ficha), body:has(.ficha) { background: #e9efec; margin: 0; }
   .ficha-page { box-shadow: none; border-radius: 0; max-width: none; }
   .ficha * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.ficha-stack { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ficha-stack th { width: 30%; padding: 4px 10px 4px 0; text-align: left; vertical-align: top; color: var(--muted); font-weight: 600; }
+.ficha-stack td { padding: 4px 0; border-bottom: 1px solid #edf2ef; }
+.ficha-stack tr:last-child td { border-bottom: 0; }
+.ficha-cost { color: var(--jade-ink); font-weight: 600; }
+.ficha-check { color: #8a5600; font-weight: 600; }
+.ficha-tech { margin-top: 8px !important; }
