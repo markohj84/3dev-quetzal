@@ -68,6 +68,7 @@ const cases: Case[] = [
     clientId: config.id,
     offer: /te agendo|agendemos|agendar/i,
     whatsapp: false,
+    bookingForm: true,
     buyingTurns: ['Hola, buenas tardes', '¿Cuánto cuesta una limpieza?'],
   }),
   {

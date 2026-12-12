@@ -32,7 +32,7 @@ export default async function ConversacionPage({ params, searchParams }: Props) 
   const now = new Date();
   const channel = contact?.channel ?? lead?.channel ?? 'web';
   const name = displayName(contactId, channel, contact, lead);
-  const reach = lead ? contactLink(lead.contacto, config.followUp?.countryCode) : null;
+  const reach = lead ? contactLink(lead.contacto, config.countryCode) : null;
   const taken = channel === 'whatsapp' && isTaken(handoff, now);
   const mine = taken && handoff!.taken_by_email === userEmail;
   const until = taken ? formatWhen(returnsAt(handoff!).toISOString(), config.locale, tz, now).replace(/^hoy /, 'a las ') : '';

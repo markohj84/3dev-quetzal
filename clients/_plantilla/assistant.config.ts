@@ -16,6 +16,7 @@ export default AssistantConfig.parse({
   name: 'Asistente',
   organization: 'Negocio',
   locale: 'es-MX',
+  countryCode: '52',
   // TODO: dominios del cliente en el deploy compartido (MULTI_TENANT=1); únicos entre clientes.
   domains: [],
 
@@ -63,7 +64,6 @@ export default AssistantConfig.parse({
     // TODO: es el texto de la plantilla que client-check da de alta en Meta.
     // {nombre} es su única variable.
     text: 'Hola {nombre}, soy Asistente de Negocio. ¿Te gustaría que agendemos tu cita? Contéstame y te paso los horarios.',
-    countryCode: '52',
   },
 
   // TODO: personas al mes que incluye su plan (Asistente web / Web Esencial: 1,000; Web Completa: 2,000). /admin mide cada mes contra esto;

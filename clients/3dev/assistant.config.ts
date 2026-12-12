@@ -17,6 +17,7 @@ export default AssistantConfig.parse({
   name: 'Quetzal',
   organization: '3dev',
   locale: 'es-MX',
+  countryCode: '52',
   domains: ['quetzal.3dev.mx'],
 
   scheduling: {
@@ -69,7 +70,6 @@ export default AssistantConfig.parse({
     afterHours: 24,
     template: 'seguimiento_lead',
     text: 'Hola {nombre}, soy Quetzal de 3dev. ¿Te gustaría que agendemos la llamada de 30 minutos? Contéstame y te paso los horarios.',
-    countryCode: '52',
   },
 
   outOfScope: [

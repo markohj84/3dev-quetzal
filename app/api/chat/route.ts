@@ -56,7 +56,7 @@ async function answerForm(assistant: Assistant, inbound: InboundMessage, form: B
 
   const digits = leadPhone(
     { nombre: form.nombre, contacto: form.whatsapp, channel: 'web', contactId: inbound.contactId, at: '' },
-    config.followUp?.countryCode,
+    config.countryCode,
   );
   const url =
     scheduler.prefilledUrl?.({ name: form.nombre, email: form.email, phone: digits ? `+${digits}` : undefined }) ??
@@ -148,7 +148,7 @@ async function answer(assistant: Assistant, inbound: InboundMessage, adapter: Ch
       // Booked people need no follow-up nudge.
       const phone = leadPhone(
         { nombre: '', contacto: result.booked.telefono ?? '', channel: 'web', contactId: inbound.contactId, at: '' },
-        config.followUp?.countryCode,
+        config.countryCode,
       );
       // The meeting exists either way; worst case is one extra nudge, never a lost alert.
       if (phone) {

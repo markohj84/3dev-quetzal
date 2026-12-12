@@ -335,7 +335,7 @@ async function answer(
       // Booked people need no follow-up nudge.
       const phone = leadPhone(
         { nombre: '', contacto: result.booked.telefono ?? '', channel: 'whatsapp', contactId: inbound.contactId, at: '' },
-        config.followUp?.countryCode,
+        config.countryCode,
       );
       // The meeting exists either way; worst case is one extra nudge, never a lost alert.
       if (phone) {

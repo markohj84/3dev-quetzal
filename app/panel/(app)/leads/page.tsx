@@ -19,7 +19,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       {leads.length ? (
         <ul className="list">
           {leads.map((l) => {
-            const reach = contactLink(l.contacto, config.followUp?.countryCode);
+            const reach = contactLink(l.contacto, config.countryCode);
             return (
               <li key={`${l.contact_id}-${l.at}`} className="item">
                 <div className="row-top"><b>{l.nombre}</b><span className="when">{formatWhen(l.at, config.locale, tz, now)}</span></div>

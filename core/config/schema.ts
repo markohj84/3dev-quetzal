@@ -83,8 +83,6 @@ export const FollowUpConfig = z.object({
   language: z.string().default('es_MX'),
   /** The template body with {nombre} where its one variable goes. */
   text: z.string(),
-  /** Prefix for a ten-digit number typed in the web chat, e.g. "52". */
-  countryCode: z.string().optional(),
 });
 
 export const ModelConfig = z.object({
@@ -139,6 +137,8 @@ export const AssistantConfig = z.object({
   /** Organisation the assistant represents. */
   organization: z.string(),
   locale: z.string().default('es-MX'),
+  /** Prefix for a ten-digit number typed in the web chat, e.g. "52": the form's calendar link, the panel, follow-ups. */
+  countryCode: z.string().optional(),
   /** Hostnames that belong to this client in a shared deploy (MULTI_TENANT=1). Unique across clients. */
   domains: z.array(z.string().toLowerCase()).default([]),
 

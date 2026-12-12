@@ -49,7 +49,7 @@ async function runFollowUp({ config, scheduler, secrets }: Assistant): Promise<{
 
   const store = createFollowUpStore(config.id);
   const sessions = createSessionStore(config.id);
-  const due = dueFollowUps(await createLeadStore(config.id).list(), new Date(), followUp.afterHours, followUp.countryCode);
+  const due = dueFollowUps(await createLeadStore(config.id).list(), new Date(), followUp.afterHours, config.countryCode);
 
   // Booking through the link never passes through the chat, so only the
   // calendar knows. Unreachable, nobody gets a nudge today: the window spans

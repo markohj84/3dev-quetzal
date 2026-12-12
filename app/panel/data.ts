@@ -154,7 +154,7 @@ export async function loadConversations(sb: SupabaseClient, period: Period, chan
   const now = new Date();
   const taken = new Set(((handoffRows.data ?? []) as Handoff[]).filter((h) => isTaken(h, now)).map((h) => h.contact_id));
   // ponytail: grouped in memory from the period's messages; move to a SQL view when a client passes ~50k messages per 90 days.
-  const all = summarizeConversations(messages, contacts, leads, booked, config.followUp?.countryCode)
+  const all = summarizeConversations(messages, contacts, leads, booked, config.countryCode)
     .filter((row) => !channel || row.channel === channel);
   const start = (page - 1) * PAGE_SIZE;
   return { rows: all.slice(start, start + PAGE_SIZE), hasMore: all.length > start + PAGE_SIZE, taken, truncated: !!match?.truncated };
@@ -221,7 +221,7 @@ export async function loadUpcoming(sb: SupabaseClient): Promise<UpcomingView> {
     leadsByContact(sb, config.id),
     contactsSeenSince(sb, config.id, new Date(Date.now() - 90 * 864e5)),
   ]);
-  const cc = config.followUp?.countryCode;
+  const cc = config.countryCode;
   const byKey = new Map<string, string>();
   for (const [id, lead] of leads) {
     const phone = contactPhone(id, lead.channel, lead, cc);

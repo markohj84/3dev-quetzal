@@ -15,6 +15,7 @@ export default AssistantConfig.parse({
   name: 'Lía',
   organization: 'Clínica Dental Nogal',
   locale: 'es-MX',
+  countryCode: '52',
   domains: ['demo.3dev.mx'],
   replyWords: 30,
 
@@ -37,6 +38,13 @@ export default AssistantConfig.parse({
     web: {
       enabled: true,
       openers: ['¿Cuánto cuesta una limpieza?', 'Me duele una muela', 'Quiero agendar una cita', '¿Qué horario tienen?'],
+      bookingForm: {
+        title: '¿Te escribimos para agendar?',
+        subtitle: 'Déjanos tu nombre y WhatsApp y la clínica te escribe para darte tu cita.',
+        submit: 'Quiero que me contacten',
+        done: 'Te escribiremos por WhatsApp.',
+        button: 'También puedes elegir tu horario',
+      },
     },
     whatsapp: { enabled: false },
   },
