@@ -1,0 +1,380 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Answers, DiagnosticDefinition, Level, Offer, Savings } from '../../core/diagnostic/score.ts';
+
+/**
+ * Diagnóstico de IA Express de 3dev: lo llena el prospecto en /diagnostico y
+ * Marco lo revisa en /admin/diagnosticos antes de enviarlo.
+ *
+ * Los precios salen del lock de la oferta (offer.lock.json), nunca se escriben
+ * aquí: si cambia el catálogo, el diagnóstico cambia con él. Los coeficientes
+ * de ahorro son supuestos conservadores y van escritos en el reporte, para que
+ * quien lo revise los ajuste en lugar de presentarlos como hechos.
+ */
+
+interface LockItem {
+  id: string;
+  name: string;
+  setup?: number | null;
+  monthly?: number | null;
+}
+const lock = JSON.parse(readFileSync(join(process.cwd(), 'clients', '3dev', 'offer.lock.json'), 'utf8')) as {
+  lines: { items: LockItem[] }[];
+};
+function offer(id: string): Offer {
+  const item = lock.lines.flatMap((l) => l.items).find((i) => i.id === id);
+  if (!item || typeof item.setup !== 'number') throw new Error(`diagnóstico 3dev: la oferta ${id} no está en offer.lock.json`);
+  return { id: item.id, name: item.name, setup: item.setup, monthly: item.monthly ?? null };
+}
+
+const num = (a: Answers, id: string) => (typeof a[id] === 'number' ? (a[id] as number) : 0);
+const has = (a: Answers, id: string, value: string) => (Array.isArray(a[id]) ? (a[id] as string[]).includes(value) : a[id] === value);
+const clamp = (n: number): Level => Math.min(5, Math.max(1, Math.round(n))) as Level;
+
+/** Horas al mes en la escala de impacto: 3 h casi no se notan, 40 h son media persona. */
+function hoursImpact(hours: number): number {
+  return hours >= 40 ? 5 : hours >= 20 ? 4 : hours >= 8 ? 3 : hours >= 3 ? 2 : 1;
+}
+
+const REPEATED_SHARE = 0.6;
+const MINUTES_PER_MESSAGE = 2;
+const AFTER_HOURS_RECOVERY = 0.1;
+const FOLLOW_UP_RECOVERY = 0.05;
+
+const lateAfterHours = (a: Answers) => has(a, 'respuesta_fuera', 'siguiente_dia') || has(a, 'respuesta_fuera', 'no_contesta');
+
+function assistantSavings(a: Answers): Savings {
+  return {
+    hoursPerMonth: (num(a, 'mensajes_dia') * 30 * REPEATED_SHARE * MINUTES_PER_MESSAGE) / 60,
+    salesPerMonth: lateAfterHours(a) ? num(a, 'ventas_mes') * AFTER_HOURS_RECOVERY : 0,
+  };
+}
+const assistantImpact = (a: Answers) => clamp(hoursImpact(assistantSavings(a).hoursPerMonth) + (lateAfterHours(a) ? 1 : 0));
+const assistantFeasibility = (a: Answers) => clamp(has(a, 'info_escrita', 'completa') ? 5 : has(a, 'info_escrita', 'parcial') ? 4 : 3);
+const assistantRisk = (a: Answers) => clamp(has(a, 'datos_sensibles', 'salud_finanzas') ? 4 : has(a, 'datos_sensibles', 'algunos') ? 2 : 1);
+
+const assistantAssumptions = [
+  '6 de cada 10 mensajes son preguntas repetidas que el asistente puede contestar',
+  'Cada mensaje contestado a mano toma unos 2 minutos',
+  'Si hoy no contestas fuera de horario, el asistente recupera 1 de cada 10 de tus ventas del mes',
+];
+
+function agentSavings(a: Answers): Savings {
+  const quotes = num(a, 'ventas_mes') * num(a, 'cotizacion_min') * 0.5;
+  const capture = has(a, 'captura_manual', 'mucho') ? 10 * 60 : has(a, 'captura_manual', 'poco') ? 3 * 60 : 0;
+  return {
+    hoursPerMonth: (quotes + capture) / 60,
+    salesPerMonth: has(a, 'seguimiento', 'no') ? num(a, 'ventas_mes') * FOLLOW_UP_RECOVERY : 0,
+  };
+}
+
+const wantsAgent = (a: Answers) =>
+  has(a, 'captura_manual', 'mucho') || has(a, 'seguimiento', 'no') || num(a, 'cotizacion_min') >= 30 || has(a, 'agenda', 'cuaderno');
+
+const definition: DiagnosticDefinition = {
+  title: 'Diagnóstico de IA para tu negocio',
+  intro:
+    'Contesta estas preguntas en unos 10 minutos. Con tus respuestas preparamos un diagnóstico de una página: dónde pierde tiempo o clientes tu negocio y qué solución de IA lo resuelve, con el ahorro estimado. Lo revisa una persona antes de enviártelo.',
+  dimensions: [
+    { id: 'atencion', label: 'Atención y ventas' },
+    { id: 'operacion', label: 'Operación' },
+    { id: 'datos', label: 'Información del negocio' },
+    { id: 'herramientas', label: 'Herramientas' },
+    { id: 'personas', label: 'Personas y adopción' },
+    { id: 'riesgo', label: 'Riesgo y datos sensibles' },
+  ],
+  sections: [
+    { id: 'negocio', title: 'Tu negocio' },
+    { id: 'atencion', title: 'Cómo te contactan' },
+    { id: 'operacion', title: 'Cómo operas' },
+    { id: 'herramientas', title: 'Herramientas y equipo' },
+    { id: 'decision', title: 'Reglas y decisión' },
+  ],
+  questions: [
+    { id: 'ticket', section: 'negocio', kind: 'number', label: '¿Cuál es tu venta o ticket promedio?', unit: 'MXN', min: 1, max: 10_000_000, required: true },
+    { id: 'ventas_mes', section: 'negocio', kind: 'number', label: '¿Cuántas ventas o clientes cierras al mes, aproximadamente?', min: 0, max: 100_000, required: true },
+    { id: 'equipo', section: 'negocio', kind: 'number', label: '¿Cuántas personas trabajan contigo?', min: 0, max: 10_000 },
+    { id: 'tarea_quitar', section: 'negocio', kind: 'text', label: 'Si pudieras quitarte una tarea mañana, ¿cuál sería?', maxLength: 400 },
+
+    {
+      id: 'canales',
+      section: 'atencion',
+      kind: 'multi',
+      label: '¿Por dónde te contactan tus clientes?',
+      required: true,
+      options: [
+        { value: 'whatsapp', label: 'WhatsApp' },
+        { value: 'instagram', label: 'Instagram' },
+        { value: 'facebook', label: 'Facebook' },
+        { value: 'telefono', label: 'Llamadas' },
+        { value: 'web', label: 'Mi sitio web' },
+        { value: 'correo', label: 'Correo' },
+      ],
+    },
+    {
+      id: 'mensajes_dia',
+      section: 'atencion',
+      kind: 'number',
+      label: '¿Cuántos mensajes o llamadas recibes al día?',
+      min: 0,
+      max: 100_000,
+      required: true,
+      bands: [
+        { upTo: 5, scores: { atencion: 4 } },
+        { upTo: 20, scores: { atencion: 3 } },
+        { upTo: 60, scores: { atencion: 2 } },
+        { upTo: 100_000, scores: { atencion: 1 } },
+      ],
+    },
+    {
+      id: 'respuesta_horario',
+      section: 'atencion',
+      kind: 'choice',
+      label: 'En horario de trabajo, ¿cuánto tardas en responder?',
+      required: true,
+      options: [
+        { value: 'minutos', label: 'Menos de 15 minutos', scores: { atencion: 5 } },
+        { value: 'hora', label: 'Menos de una hora', scores: { atencion: 4 } },
+        { value: 'horas', label: 'Varias horas', scores: { atencion: 2 } },
+        { value: 'dia', label: 'Al día siguiente o más', scores: { atencion: 1 } },
+      ],
+    },
+    {
+      id: 'respuesta_fuera',
+      section: 'atencion',
+      kind: 'choice',
+      label: 'Fuera de horario (noches, fines de semana), ¿qué pasa con los mensajes?',
+      required: true,
+      options: [
+        { value: 'contesto', label: 'Los contesto yo o alguien del equipo', scores: { atencion: 3, personas: 2 } },
+        { value: 'automatico', label: 'Sale un mensaje automático', scores: { atencion: 3 } },
+        { value: 'siguiente_dia', label: 'Se contestan al día siguiente', scores: { atencion: 1 } },
+        { value: 'no_contesta', label: 'Muchos se quedan sin respuesta', scores: { atencion: 1 } },
+      ],
+    },
+    { id: 'preguntas_top', section: 'atencion', kind: 'text', label: '¿Cuáles son las preguntas que más te hacen?', maxLength: 600 },
+    {
+      id: 'conversion',
+      section: 'atencion',
+      kind: 'number',
+      label: 'De cada 10 personas que preguntan, ¿cuántas compran o agendan?',
+      min: 0,
+      max: 10,
+      bands: [
+        { upTo: 1, scores: { atencion: 1 } },
+        { upTo: 3, scores: { atencion: 2 } },
+        { upTo: 5, scores: { atencion: 3 } },
+        { upTo: 10, scores: { atencion: 4 } },
+      ],
+    },
+
+    {
+      id: 'agenda',
+      section: 'operacion',
+      kind: 'choice',
+      label: '¿Cómo agendas citas, visitas o eventos?',
+      options: [
+        { value: 'sistema', label: 'Con un sistema o enlace de agenda en línea', scores: { operacion: 5, herramientas: 4 } },
+        { value: 'calendario', label: 'En un calendario (Google, Outlook)', scores: { operacion: 3 } },
+        { value: 'cuaderno', label: 'En libreta, Excel o en el chat', scores: { operacion: 1 } },
+        { value: 'no_aplica', label: 'Mi negocio no agenda' },
+      ],
+    },
+    {
+      id: 'cotizacion_min',
+      section: 'operacion',
+      kind: 'number',
+      label: '¿Cuántos minutos te toma hacer una cotización? (0 si no cotizas)',
+      unit: 'minutos',
+      min: 0,
+      max: 10_000,
+      bands: [
+        { upTo: 0, scores: {} },
+        { upTo: 10, scores: { operacion: 4 } },
+        { upTo: 30, scores: { operacion: 3 } },
+        { upTo: 10_000, scores: { operacion: 1 } },
+      ],
+    },
+    {
+      id: 'captura_manual',
+      section: 'operacion',
+      kind: 'choice',
+      label: '¿Copias datos a mano de un lugar a otro (del chat a Excel, a tu sistema)?',
+      options: [
+        { value: 'no', label: 'No, casi nunca', scores: { operacion: 5 } },
+        { value: 'poco', label: 'Un poco, algunas veces por semana', scores: { operacion: 3 } },
+        { value: 'mucho', label: 'Sí, todos los días', scores: { operacion: 1 } },
+      ],
+    },
+    {
+      id: 'seguimiento',
+      section: 'operacion',
+      kind: 'choice',
+      label: '¿Le das seguimiento a quien preguntó y no compró?',
+      options: [
+        { value: 'automatico', label: 'Sí, de forma automática', scores: { operacion: 5, atencion: 4 } },
+        { value: 'manual', label: 'A veces, a mano', scores: { operacion: 3 } },
+        { value: 'no', label: 'No', scores: { operacion: 1, atencion: 2 } },
+      ],
+    },
+    {
+      id: 'info_escrita',
+      section: 'operacion',
+      kind: 'choice',
+      label: '¿Tienes por escrito tus precios, políticas y respuestas frecuentes?',
+      required: true,
+      options: [
+        { value: 'completa', label: 'Sí, todo en un documento o sitio', scores: { datos: 5 } },
+        { value: 'parcial', label: 'Una parte', scores: { datos: 3 } },
+        { value: 'no', label: 'No, lo sé de memoria', scores: { datos: 1 } },
+      ],
+    },
+
+    {
+      id: 'sistemas',
+      section: 'herramientas',
+      kind: 'multi',
+      label: '¿Qué herramientas usas hoy?',
+      options: [
+        { value: 'excel', label: 'Excel o Google Sheets', scores: { herramientas: 2 } },
+        { value: 'pos', label: 'Punto de venta', scores: { herramientas: 4 } },
+        { value: 'crm', label: 'CRM o sistema de clientes', scores: { herramientas: 5 } },
+        { value: 'facturacion', label: 'Sistema de facturación', scores: { herramientas: 3 } },
+        { value: 'whatsapp_business', label: 'App WhatsApp Business', scores: { herramientas: 2 } },
+        { value: 'ninguna', label: 'Ninguna en especial', scores: { herramientas: 1 } },
+      ],
+    },
+    {
+      id: 'integrados',
+      section: 'herramientas',
+      kind: 'choice',
+      label: '¿Tus herramientas se pasan información entre sí?',
+      options: [
+        { value: 'si', label: 'Sí', scores: { herramientas: 5 } },
+        { value: 'algunas', label: 'Algunas', scores: { herramientas: 3 } },
+        { value: 'no', label: 'No, cada una va por su lado', scores: { herramientas: 1 } },
+      ],
+    },
+    { id: 'ia_previa', section: 'herramientas', kind: 'text', label: '¿Ya usas alguna IA o automatización? ¿Qué funcionó y qué no?', maxLength: 400 },
+    {
+      id: 'responsable',
+      section: 'herramientas',
+      kind: 'choice',
+      label: '¿Quién se haría cargo de una solución nueva?',
+      options: [
+        { value: 'equipo', label: 'Alguien de mi equipo, con tiempo para eso', scores: { personas: 5 } },
+        { value: 'yo', label: 'Yo, entre todo lo demás', scores: { personas: 3 } },
+        { value: 'nadie', label: 'No hay quién', scores: { personas: 1 } },
+      ],
+    },
+
+    {
+      id: 'datos_sensibles',
+      section: 'decision',
+      kind: 'choice',
+      label: '¿Manejas datos sensibles de tus clientes?',
+      required: true,
+      options: [
+        { value: 'no', label: 'No', scores: { riesgo: 5 } },
+        { value: 'algunos', label: 'Algunos datos personales (dirección, fecha de nacimiento)', scores: { riesgo: 3 } },
+        { value: 'salud_finanzas', label: 'Sí: salud, finanzas o menores de edad', scores: { riesgo: 1 } },
+      ],
+    },
+    { id: 'nunca_decir', section: 'decision', kind: 'text', label: '¿Qué nunca debería decir o hacer un asistente en nombre de tu negocio?', maxLength: 400 },
+    { id: 'exito_90', section: 'decision', kind: 'text', label: '¿Qué tendría que pasar en 90 días para que digas que valió la pena?', maxLength: 400 },
+    {
+      id: 'decide',
+      section: 'decision',
+      kind: 'choice',
+      label: '¿Quién decide una compra así?',
+      options: [
+        { value: 'yo', label: 'Yo' },
+        { value: 'socio', label: 'Lo decido con un socio o socia' },
+        { value: 'otro', label: 'Otra persona' },
+      ],
+    },
+    {
+      id: 'sueldo_atencion',
+      section: 'decision',
+      kind: 'number',
+      label: 'Opcional: ¿cuánto pagas al mes a quien atiende mensajes? (para calcular el ahorro)',
+      unit: 'MXN',
+      min: 0,
+      max: 1_000_000,
+    },
+    { id: 'margen', section: 'decision', kind: 'number', label: 'Opcional: ¿qué margen de ganancia tienes por venta?', unit: '%', min: 0, max: 100 },
+  ],
+  opportunities: [
+    {
+      id: 'asistente-whatsapp',
+      title: 'Contestar WhatsApp al momento, también fuera de horario',
+      offer: offer('asistente-whatsapp'),
+      applies: (a) => has(a, 'canales', 'whatsapp'),
+      impact: assistantImpact,
+      feasibility: assistantFeasibility,
+      risk: assistantRisk,
+      savings: assistantSavings,
+      assumptions: assistantAssumptions,
+    },
+    {
+      id: 'asistente-web',
+      title: 'Contestar en tu sitio web al momento',
+      offer: offer('asistente-web'),
+      applies: (a) => has(a, 'canales', 'web') && !has(a, 'canales', 'whatsapp'),
+      impact: assistantImpact,
+      feasibility: assistantFeasibility,
+      risk: assistantRisk,
+      savings: assistantSavings,
+      assumptions: assistantAssumptions,
+    },
+    {
+      // Sin sitio: el paquete web trae el asistente incluido, así que el ahorro es el mismo.
+      id: 'web-con-asistente',
+      title: 'Aparecer en línea con un sitio que ya contesta por ti',
+      offer: offer('web-completa'),
+      applies: (a) => !has(a, 'canales', 'web'),
+      impact: assistantImpact,
+      // Además del conocimiento, hace falta logotipo, textos y fotos.
+      feasibility: (a) => clamp(Math.min(assistantFeasibility(a), 4)),
+      risk: assistantRisk,
+      savings: assistantSavings,
+      assumptions: assistantAssumptions,
+    },
+    {
+      id: 'agente',
+      title: 'Automatizar agenda, cotizaciones y seguimiento',
+      offer: offer('agente'),
+      applies: wantsAgent,
+      impact: (a) => clamp(hoursImpact(agentSavings(a).hoursPerMonth) + (has(a, 'seguimiento', 'no') ? 1 : 0)),
+      feasibility: (a) =>
+        clamp((has(a, 'integrados', 'si') ? 4 : has(a, 'integrados', 'algunas') ? 3 : 2) - (has(a, 'info_escrita', 'no') ? 1 : 0)),
+      risk: (a) => clamp(has(a, 'datos_sensibles', 'salud_finanzas') ? 5 : has(a, 'datos_sensibles', 'algunos') ? 3 : 2),
+      savings: agentSavings,
+      assumptions: [
+        'Haces una cotización por cada venta cerrada y la automatización ahorra la mitad de su tiempo',
+        'Copiar datos a mano todos los días son unas 10 horas al mes; algunas veces por semana, unas 3',
+        'Un seguimiento automático recupera 1 de cada 20 de tus ventas del mes',
+      ],
+    },
+  ],
+  economics(a) {
+    const assumptions: string[] = [];
+    let costPerHour = 50;
+    if (num(a, 'sueldo_atencion') > 0) costPerHour = Math.round(num(a, 'sueldo_atencion') / 192);
+    else assumptions.push('Una hora de atención cuesta unos $50 (no nos diste el sueldo de quien atiende)');
+    let margin = 0.3;
+    if (typeof a.margen === 'number') margin = a.margen / 100;
+    else assumptions.push('Tu margen por venta es de 30% (no nos diste el tuyo)');
+    return { costPerHour, ticket: num(a, 'ticket'), margin, assumptions };
+  },
+  draftRules: [
+    'No te compares con agencias ni competidores.',
+    'No clasifiques al negocio en voz alta (nada de "oferta chica" o "negocio pequeño").',
+    'Nunca prometas resultados garantizados ni digas "IA ilimitada".',
+    'Español completo: nada de "scope", "pitch", "leverage" ni "one page".',
+    'Llama a las ofertas por su nombre exacto, como aparece en HECHOS.',
+    'Los cálculos de ahorro son estimaciones con supuestos: dilo así.',
+  ].join('\n'),
+};
+
+export default definition;

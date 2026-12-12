@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { createPanelClient } from '../../panel/supabase';
 import '../../panel/panel.css';
+import './diagnosticos/diagnosticos.css';
+import { AdminNav } from '../nav';
 
 export const metadata: Metadata = { title: 'Administración', robots: { index: false } };
 // Per-user data: never cached, never prerendered.
@@ -22,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <form action="/admin/salir" method="post"><button type="submit">Salir</button></form>
       </header>
-      {isAdmin ? children : <p className="notice">No tienes acceso a esta sección.</p>}
+      {isAdmin ? <><AdminNav />{children}</> : <p className="notice">No tienes acceso a esta sección.</p>}
     </main>
   );
 }

@@ -437,6 +437,44 @@ cuenta. Nunca corta el servicio: pasado el plan el asistente sigue contestando
 y el excedente se cobra a mano. Fuera de la v1: citas (viven en
 Cal.com con la llave de cada cliente) y detalle por cliente.
 
+## Diagnóstico de IA Express
+
+`/diagnostico` en el dominio de un cliente que tenga `clients/<id>/diagnostic.ts`
+(hoy solo 3dev; sin ese archivo, 404). Es un formulario público: el prospecto
+contesta unas 25 preguntas y deja nombre, negocio y correo o WhatsApp. Lo
+revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
+
+- **Las cifras no las pone el modelo.** `core/diagnostic/score.ts` valida las
+  respuestas contra la definición, califica 6 dimensiones (1 = problema, 5 =
+  bajo control; semáforo rojo < 2.5 ≤ amarillo < 3.5 ≤ verde), ordena las
+  oportunidades por `impacto × factibilidad − riesgo` y calcula el ahorro y
+  los meses para recuperar. Una sola recomendación: la primera del orden.
+- **El modelo solo redacta** (`core/diagnostic/draft.ts`): recibe los hechos en
+  JSON y devuelve resumen, evidencia por dimensión, oportunidad, riesgos y
+  siguiente paso. Cada número del texto que no aparezca en los hechos queda en
+  `unverifiedNumbers` y la revisión lo marca. Corre con `after()`, después de
+  contestarle al prospecto; si falla, queda `draft_error` y la revisión deja
+  reintentar o escribir a mano. Su costo se registra en `usage` como
+  `diagnostico-<id>`.
+- **La definición del cliente** (`clients/3dev/diagnostic.ts`): preguntas,
+  rúbrica, oportunidades y supuestos de ahorro, que se imprimen en la ficha.
+  Los precios salen de `offer.lock.json` por id; no se escriben ahí. La
+  autoprueba de `app/diagnostico/definition.ts` revisa cada definición.
+- **Guardado** en `diagnostics` (Supabase, migración `20261212000000`): lo
+  escribe el servidor con `service_role`; RLS deja leer y actualizar solo a
+  `platform_admins`, y solo las columnas `final`, `status` y `reviewed_at`.
+  Se purga a los 12 meses con lo demás. No entra a `leads`, para que el cron de
+  seguimiento no le escriba al prospecto mientras se revisa.
+- **Aviso:** al llegar uno sale por los canales de `notify` del cliente como
+  lead, con el enlace a la revisión.
+- **Revisión** (`/admin/diagnosticos/<id>`): semáforo, recomendación con sus
+  supuestos, respuestas y el texto editable; lo editado se guarda en `final`
+  campo por campo y gana sobre el borrador. `/admin/ficha/<id>` es la hoja
+  carta que se imprime a PDF y se envía.
+- Límite: 5 envíos por hora por IP, y un campo trampa para bots.
+- Falta: `scripts/forget-contact.mjs` no borra diagnósticos (se borran por id
+  en Supabase) y los niveles 2 y 3 del diagnóstico no existen.
+
 ## Hoja de ruta (visión del modelo de negocio, no estado actual)
 
 La oferta activa de 3dev (catálogo v3.0.0 en `clients/3dev/offer.lock.json`)
