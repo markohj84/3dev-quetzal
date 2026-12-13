@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '../../../access';
-import { LIGHT_LABEL, STATUS_LABEL, answerRows, dolares, finalFromForm, modelLabel, peso, reportText } from '../../../diagnosticos';
+import { IDEA_LABEL, LIGHT_LABEL, STATUS_LABEL, answerRows, dolares, finalFromForm, modelLabel, peso, reportText, reviewIdeas } from '../../../diagnosticos';
 import { assistantFor, listTenants } from '../../../../assistant';
 import { loadDefinition } from '../../../../diagnostico/definition';
 import { draftDiagnostic } from '../../../../diagnostico/process';
@@ -97,6 +97,7 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
   const top = result.opportunities.find((o) => o.id === result.recommended);
   const others = result.opportunities.filter((o) => o.id !== result.recommended);
   const unverified = row.draft?.unverifiedNumbers ?? [];
+  const ideas = reviewIdeas(row);
   const levels = def?.levels ?? [];
   const chatModel = entry?.config.model.model ?? '';
   const levelOf = (id?: string) => levels.find((l) => l.id === id);
@@ -285,6 +286,26 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
           <textarea id="tecnologia" name="tecnologia" rows={4} defaultValue={text.tecnologia ?? ''} />
           <label htmlFor="siguientePaso">Siguiente paso</label>
           <textarea id="siguientePaso" name="siguientePaso" rows={2} defaultValue={text.siguientePaso} />
+          {ideas.length > 0 && (
+            <fieldset className="ideas">
+              <legend>Otras ideas para su negocio</legend>
+              <p className="sub">Tareas que la IA vio fuera del catálogo. Solo salen en la ficha las que marques, sin precio: se cotizan aparte.</p>
+              {ideas.map((idea, i) => (
+                <div key={i} className="idea">
+                  <input type="hidden" name={`idea.${i}.de`} value={row.draft!.draft.ideas![i].titulo} />
+                  <label className="check">
+                    <input type="checkbox" name={`idea.${i}.incluir`} value="si" defaultChecked={idea.incluir} />
+                    Incluir en la ficha · <span className={idea.tipo === 'a-la-medida' ? 'pill' : 'pill warn'}>{IDEA_LABEL[idea.tipo]}</span>
+                  </label>
+                  <small>Hoy: {idea.tarea}</small>
+                  <label htmlFor={`idea-${i}-t`}>Título</label>
+                  <input id={`idea-${i}-t`} name={`idea.${i}.titulo`} defaultValue={idea.titulo} maxLength={120} />
+                  <label htmlFor={`idea-${i}-c`}>Cómo se resolvería</label>
+                  <textarea id={`idea-${i}-c`} name={`idea.${i}.como`} rows={2} defaultValue={idea.como} />
+                </div>
+              ))}
+            </fieldset>
+          )}
           <label htmlFor="status">Estado</label>
           <select id="status" name="status" defaultValue={row.status === 'nuevo' ? 'revisado' : row.status}>
             <option value="nuevo">{STATUS_LABEL.nuevo}</option>

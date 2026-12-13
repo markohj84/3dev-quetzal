@@ -476,9 +476,9 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   carta que se imprimen a un PDF y se envían, una idea por hoja: la 1 es el
   diagnóstico (semáforo y un cierre con la recomendación, su precio y el
   siguiente paso, para quien solo lee esa hoja), la 2 la cotización (precio,
-  qué incluye, ahorro, con qué se hace, condiciones y cuidados) y la 3, que se
-  puede quitar al imprimir, todos los servicios con su precio (`catalog` en la
-  definición) y los supuestos del ahorro. Alcance y condiciones salen de
+  qué incluye, ahorro, con qué se hace, condiciones y cuidados) y la 3 las
+  otras ideas aprobadas, todos los servicios con su precio (`catalog` en la
+  definición; se puede quitar al imprimir) y los supuestos del ahorro. Alcance y condiciones salen de
   `offer.lock.json` como el precio; las frases cortas para el cliente
   (`summary`, condiciones) se escriben en la definición. El contacto sale de
   `contact`. El Express es gratis para el prospecto y la ficha lo dice; los
@@ -513,6 +513,15 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   (migración `20261213000000`); `effectiveResult` (`app/diagnostico/`) la
   aplica y rehace el stack para la revisión, la ficha y la redacción. La
   puntuación original queda en `result`.
+- **Otras ideas** (fuera del catálogo): el borrador devuelve de 0 a 3 `ideas`,
+  tareas que vale la pena automatizar y que ninguna opción cubre, sacadas de
+  las respuestas y de los comentarios (incluida "¿qué tarea te quitarías?",
+  `step: 'final'`). Cada una dice si cabe en `customWork` de la definición (lo
+  que se construye a la medida) u "otra herramienta", nombrada por su tipo,
+  nunca por marca. Sin precio ni ahorro: las cifras solo salen del cálculo, y
+  un número en una idea cae en `unverifiedNumbers`. Ninguna sale en la ficha
+  hasta que la revisión la marca (`idea.N.incluir` en `final`, atado al título
+  original con `idea.N.de` para que un borrador nuevo no herede la marca).
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
 - **Tecnología** (`stack` en la definición): reglas que eligen, capa por capa,
   con qué se construiría la recomendación (canal, modelo de IA, conocimiento,

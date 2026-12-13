@@ -240,6 +240,15 @@ const definition: DiagnosticDefinition = {
   ],
   questions: [
     {
+      id: 'tarea_quitar',
+      section: 'negocio',
+      kind: 'text',
+      step: 'final',
+      label: 'Si pudieras quitarte una tarea mañana, ¿cuál sería? (opcional)',
+      help: 'Por ejemplo: pasar pedidos a Excel, mandar cotizaciones, confirmar citas, perseguir pagos.',
+      maxLength: 400,
+    },
+    {
       id: 'notas',
       section: 'decision',
       kind: 'text',
@@ -418,7 +427,6 @@ const definition: DiagnosticDefinition = {
       ],
     },
     { id: 'equipo', step: 'call', section: 'negocio', kind: 'number', label: '¿Cuántas personas trabajan contigo?', min: 0, max: 10_000 },
-    { id: 'tarea_quitar', step: 'call', section: 'negocio', kind: 'text', label: 'Si pudieras quitarte una tarea mañana, ¿cuál sería?', maxLength: 400 },
     { id: 'preguntas_top', step: 'call', section: 'atencion', kind: 'text', label: '¿Cuáles son las preguntas que más te hacen?', maxLength: 600 },
     {
       id: 'conversion', step: 'call',
@@ -566,6 +574,12 @@ const definition: DiagnosticDefinition = {
     },
   ],
   contact: { email: 'contacto@3dev.mx', phone: '222 357 6770', web: '3dev.mx', booking: 'cal.com/marcohj/30min' },
+  customWork: [
+    'Automatizaciones a la medida (en n8n) conectadas a WhatsApp, correo, Google Sheets y Drive, Cal.com y a sistemas del negocio que tengan API o exporten archivos: punto de venta, CRM, facturación, expedientes.',
+    'Por ejemplo: pasar pedidos o cotizaciones a una hoja, mandar recordatorios de pago o de cita, armar reportes, mover datos entre sistemas.',
+    'Las acciones sensibles pasan por aprobación de una persona. Se venden con el Agente con automatización o como proyecto aparte, y se cotizan después de una llamada.',
+    'No hacemos: contabilidad, nómina, sistemas de punto de venta o ERP nuevos, ni hardware.',
+  ].join(' '),
   catalog: [
     { title: 'Sitios web', offers: ['web-esencial', 'web-completa', 'tienda-en-linea'].map(offer) },
     { title: 'Asistentes de IA', note: 'También sobre el sitio que ya tengas, o por enlace.', offers: ['asistente-web', 'asistente-whatsapp', 'agente'].map(offer) },
