@@ -25,8 +25,25 @@ export const Draft = z.object({
       porque: z.string().max(600),
     })
     .optional(),
+  /**
+   * Tasks worth automating that the catalog's options don't cover. Words only:
+   * no price and no savings, since only score.ts produces figures. None reaches
+   * the prospect until the reviewer ticks it.
+   */
+  ideas: z
+    .array(
+      z.object({
+        titulo: z.string().min(1).max(120),
+        tarea: z.string().max(300),
+        como: z.string().max(600),
+        tipo: z.enum(['a-la-medida', 'otra-herramienta']),
+      }),
+    )
+    .max(3)
+    .optional(),
 });
 export type Draft = z.infer<typeof Draft>;
+export type Idea = NonNullable<Draft['ideas']>[number];
 
 export interface DraftCheck {
   draft: Draft;
@@ -85,6 +102,7 @@ export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: 
     tecnologia: (result.stack ?? []).map((s) => ({ capa: s.layer, eleccion: s.choice, porQue: s.why, estado: s.status, costoMensualUsd: s.monthlyUsd ?? null })),
     opciones: result.opportunities.map((o) => ({ id: o.id, titulo: o.title, oferta: o.offer.name })),
     comentariosDelCliente: comments.length ? comments : null,
+    loQueConstruimosALaMedida: def.customWork ?? null,
     otrasOportunidades: result.opportunities.filter((o) => o.id !== result.recommended).slice(0, 2).map((o) => o.title),
     // What the reviewer learned in the interview: facts too, so its figures pass the check.
     notasDeLaSesion: notes?.trim() || null,
@@ -107,6 +125,11 @@ export function draftPrompt(def: DiagnosticDefinition, facts: ReturnType<typeof 
           'Usa el comentario también en el resumen, la evidencia y la oportunidad cuando aporte.',
         ].join('\n')
       : '',
+    [
+      'Agrega la llave "ideas": de 0 a 3 tareas del negocio que valdría la pena automatizar y que NO resuelve ninguna opción de HECHOS.opciones. Búscalas en las respuestas y en los comentarios del cliente; si no hay evidencia, devuelve [].',
+      'Cada idea: {"titulo": "nombre corto de la tarea", "tarea": "qué hace hoy el negocio a mano, con su evidencia", "como": "1 a 2 frases: cómo se automatizaría, en palabras del dueño", "tipo": "a-la-medida" si cabe en HECHOS.loQueConstruimosALaMedida, o "otra-herramienta" si necesita un producto que no hacemos (dilo por su tipo, como \"un sistema de facturación\", nunca por marca)}.',
+      'En las ideas no pongas precios, plazos, ahorros ni porcentajes, y no repitas la recomendación.',
+    ].join('\n'),
     'Responde solo con un objeto JSON, sin texto antes ni después, con estas llaves:',
     '{"resumen": "una frase con el hallazgo principal", "evidencia": {"<id de dimensión>": "una línea con la evidencia de esa calificación"}, "oportunidad": "2 a 4 frases: qué se recomienda, por qué y qué pasa si no se hace", "riesgos": "qué nunca hará la IA y cuándo pasa a una persona", "siguientePaso": "una frase con el siguiente paso"}',
     'En "evidencia" incluye solo dimensiones con calificación.',
@@ -147,6 +170,7 @@ export function checkDraft(raw: string, facts: unknown): DraftCheck | null {
     result.data.tecnologia ?? '',
     result.data.analisis?.lectura ?? '',
     result.data.analisis?.porque ?? '',
+    ...(result.data.ideas ?? []).flatMap((i) => [i.titulo, i.tarea, i.como]),
   ].join(' ');
   const unverifiedNumbers = [...new Set(numbersIn(text).filter((n) => !known.has(n)))];
   return { draft: result.data, unverifiedNumbers };
@@ -258,6 +282,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(checkDraft(withAnalysis('agente'), optFacts)?.draft.analisis?.sugerencia, 'agente');
   assert.equal(checkDraft(withAnalysis('regalado'), optFacts)?.draft.analisis?.sugerencia, null, 'no es una opción');
   assert.equal(checkDraft(withAnalysis('wa'), optFacts)?.draft.analisis?.sugerencia, null, 'es la misma recomendación');
+
+  // Ideas beyond the catalog: words only, so a figure in them is flagged like any other.
+  const withIdeas = good.replace(/}$/, ',"ideas":[{"titulo":"Cotizaciones","tarea":"Las arman a mano en Word.","como":"Se arman solas desde una hoja.","tipo":"a-la-medida"},{"titulo":"Facturas","tarea":"Facturan a mano.","como":"Un sistema de facturación que ahorra 75%.","tipo":"otra-herramienta"}]}');
+  const ideas = checkDraft(withIdeas, facts);
+  assert.equal(ideas?.draft.ideas?.length, 2);
+  assert.deepEqual(ideas?.unverifiedNumbers, ['75']);
+  assert.equal(checkDraft(withIdeas.replace('otra-herramienta', 'magia'), facts), null, 'tipo desconocido');
   assert.deepEqual(checkDraft(withAnalysis(null), optFacts)?.unverifiedNumbers, [], 'el 3 viene del comentario');
 
   // Comments reach the prompt marked as the prospect's words; without them, no analysis is asked for.

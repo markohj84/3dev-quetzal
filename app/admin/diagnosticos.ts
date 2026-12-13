@@ -1,9 +1,10 @@
 import assert from 'node:assert';
 import type { Answer, DiagnosticDefinition } from '../../core/diagnostic/score.ts';
-import type { Draft } from '../../core/diagnostic/draft.ts';
+import type { Draft, Idea } from '../../core/diagnostic/draft.ts';
 import type { DiagnosticRow } from '../../core/diagnostic/store.ts';
 
 export const STATUS_LABEL = { nuevo: 'Por revisar', revisado: 'Revisado', enviado: 'Enviado' } as const;
+export const IDEA_LABEL = { 'a-la-medida': 'La hacemos a la medida', 'otra-herramienta': 'Otra herramienta' } as const;
 export const LIGHT_LABEL = { rojo: 'Urgente', amarillo: 'Mejorable', verde: 'Bajo control' } as const;
 
 export const dolares = (n: number) => `US$${n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')}`;
@@ -32,6 +33,28 @@ export function reportText(row: Pick<DiagnosticRow, 'draft' | 'final'>): Draft {
   };
 }
 
+export interface ReviewIdea extends Idea {
+  /** Ticked by the reviewer: only these print on the ficha. */
+  incluir: boolean;
+}
+
+/**
+ * The draft's ideas with the reviewer's edits. An edit is tied to the title the
+ * model wrote (`idea.N.de`), so a redraft with other ideas doesn't inherit it.
+ */
+export function reviewIdeas(row: Pick<DiagnosticRow, 'draft' | 'final'>): ReviewIdea[] {
+  const f = row.final ?? {};
+  return (row.draft?.draft.ideas ?? []).map((idea, i) => {
+    const mine = f[`idea.${i}.de`] === idea.titulo;
+    return {
+      ...idea,
+      titulo: (mine && f[`idea.${i}.titulo`]) || idea.titulo,
+      como: (mine && f[`idea.${i}.como`]) || idea.como,
+      incluir: mine && f[`idea.${i}.incluir`] === 'si',
+    };
+  });
+}
+
 /** Answers in the words the prospect saw, for the review. */
 export function answerRows(def: DiagnosticDefinition | null, answers: Record<string, Answer | undefined>): { label: string; value: string }[] {
   if (!def) return Object.entries(answers).map(([label, v]) => ({ label, value: Array.isArray(v) ? v.join(', ') : String(v) }));
@@ -55,7 +78,8 @@ export function answerRows(def: DiagnosticDefinition | null, answers: Record<str
 export function finalFromForm(form: FormData): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of form.entries()) {
-    if (!(k === 'resumen' || k === 'oportunidad' || k === 'riesgos' || k === 'siguientePaso' || k === 'tecnologia' || k.startsWith('evidencia.'))) continue;
+    const known = k === 'resumen' || k === 'oportunidad' || k === 'riesgos' || k === 'siguientePaso' || k === 'tecnologia' || k.startsWith('evidencia.');
+    if (!known && !/^idea\.[0-2]\.(de|titulo|como|incluir)$/.test(k)) continue;
     const text = String(v).trim().slice(0, 1200);
     if (text) out[k] = text;
   }
@@ -74,6 +98,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   form.set('evidencia.atencion', 'z');
   form.set('status', 'revisado');
   assert.deepEqual(finalFromForm(form), { resumen: 'Hola', 'evidencia.atencion': 'z' });
+
+  const withIdeas = { draft: { ...draft.draft, ideas: [{ titulo: 'Cotizaciones', tarea: 't', como: 'c', tipo: 'a-la-medida' as const }] }, unverifiedNumbers: [] };
+  assert.equal(reviewIdeas({ draft: withIdeas, final: null })[0].incluir, false, 'nada sale sin palomita');
+  const kept = reviewIdeas({ draft: withIdeas, final: { 'idea.0.de': 'Cotizaciones', 'idea.0.incluir': 'si', 'idea.0.como': 'c2' } })[0];
+  assert.deepEqual([kept.incluir, kept.como, kept.titulo], [true, 'c2', 'Cotizaciones']);
+  assert.equal(reviewIdeas({ draft: withIdeas, final: { 'idea.0.de': 'Otra', 'idea.0.incluir': 'si' } })[0].incluir, false, 'la palomita era de otra idea');
+  const ideaForm = new FormData();
+  ideaForm.set('idea.0.de', 'Cotizaciones');
+  ideaForm.set('idea.0.incluir', 'si');
+  ideaForm.set('idea.7.incluir', 'si');
+  assert.deepEqual(finalFromForm(ideaForm), { 'idea.0.de': 'Cotizaciones', 'idea.0.incluir': 'si' });
 
   assert.equal(peso(5900), '$5,900');
   assert.equal(modelLabel('claude-opus-5-5'), 'Claude Opus 5.5');

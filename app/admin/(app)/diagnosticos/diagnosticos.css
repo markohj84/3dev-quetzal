@@ -49,3 +49,11 @@
 .panel .client-note { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--brand); background: var(--sunken); border-radius: 0 var(--r-md) var(--r-md) 0; white-space: pre-wrap; }
 .panel .suggestion { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--brand-soft); }
 .panel .suggestion p { margin: 0; }
+
+/* Otras ideas: cada una se aprueba a mano antes de salir en la ficha */
+.panel .ideas { display: grid; gap: 12px; margin: 8px 0 4px; padding: 0; border: 0; }
+.panel .ideas legend { padding: 0; font-weight: 600; }
+.panel .idea { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line, #dfe5e1); border-radius: 8px; }
+.panel .idea .check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.panel .idea small { color: var(--muted, #5b6b64); }
+.panel .idea input:not([type]) { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); width: 100%; }

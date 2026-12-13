@@ -147,6 +147,12 @@ export interface DiagnosticDefinition {
   draftRules: string;
   /** How the prospect reaches whoever sent the ficha; printed at its foot. */
   contact?: { email?: string; phone?: string; web?: string; booking?: string };
+  /**
+   * What the platform's owner builds beyond the catalog, in the prospect's
+   * words. The draft uses it to tell ideas it can build to measure from ones
+   * that need another tool. Without it every idea is marked as another tool.
+   */
+  customWork?: string;
   /** The full price list, printed as the ficha's last sheet. Optional: without it the ficha has no price sheet. */
   catalog?: { title: string; note?: string; offers: Offer[] }[];
 }
