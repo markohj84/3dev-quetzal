@@ -18,7 +18,8 @@
 }
 html:has(.dg), body:has(.dg) { background: #0c1f1a; margin: 0; color-scheme: dark; }
 .dg *, .dg *::before, .dg *::after { box-sizing: border-box; }
-.dg button, .dg input, .dg select, .dg textarea { font: inherit; color: inherit; }
+/* Sin especificidad: con .dg button el reset le ganaba a .dg-btn y el texto salía crema sobre jade. */
+:where(.dg) :where(button, input, select, textarea) { font: inherit; color: inherit; }
 .dg button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dg :focus-visible { outline: none; box-shadow: var(--ring); }
 .dg [hidden] { display: none !important; }
@@ -96,7 +97,8 @@ html:has(.dg), body:has(.dg) { background: #0c1f1a; margin: 0; color-scheme: dar
 }
 .dg-btn:hover { background: var(--jade-hi); }
 .dg-btn:active:not(:disabled) { transform: scale(0.98); }
-.dg-btn[aria-disabled='true'] { opacity: 0.5; }
+.dg-btn[aria-disabled='true'] { background: var(--elev); color: var(--text-2); }
+.dg-btn[aria-disabled='true']:hover { background: var(--elev); }
 .dg-btn:disabled { opacity: 0.6; cursor: progress; }
 .dg-intro .dg-btn { width: 100%; }
 .dg-skip { min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
