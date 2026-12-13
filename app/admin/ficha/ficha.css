@@ -7,7 +7,7 @@
 html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 .fx {
   --deep: #0c1f1a; --jade: #5dc4a4; --jade-ink: #0f6e52;
-  --cream: #f0ebe1; --paper: #fdfcf9; --text: #13211c; --muted: #5b6b64; --soft: #8a9892;
+  --cream: #f0ebe1; --paper: #fdfcf9; --text: #13211c; --muted: #5b6b64; --soft: #606f69;
   --line: #e3e8e4; --tint: #f2f5f1;
   --rojo: #c2412f; --rojo-ink: #9b2f20; --amarillo: #d09412; --amarillo-ink: #7d5400; --verde: #1d9e75;
   --mono: var(--font-ficha-mono, ui-monospace), ui-monospace, monospace;
@@ -45,12 +45,13 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 .fx-block, .fx-cols > section, .fx-close, .fx-offer, .fx-dims li { break-inside: avoid; }
 
 /* Hoja 1 */
-.fx-cover { padding: 22px 28px 30px; border-radius: 8px; background: var(--deep); color: var(--cream); }
-.fx-cover-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 40px; color: #9fb4ab; font-size: 11.5px; }
-.fx-mark { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; color: var(--cream); }
+/* Portada en papel: el verde profundo se guarda para lo único que importa en la hoja */
+.fx-cover { padding: 0 0 22px; border-bottom: 1.5px solid var(--deep); color: var(--deep); }
+.fx-cover-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 48px; color: var(--soft); font-size: 11.5px; }
+.fx-mark { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; color: var(--deep); }
 .fx-mark::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 2px; background: var(--jade); vertical-align: 1px; }
-.fx-cover h1 { font-size: 40px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; max-width: 20ch; }
-.fx-who { margin-top: 10px; color: #b9c8c1; font-size: 13.5px; }
+.fx-cover h1 { font-size: 44px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; max-width: 20ch; }
+.fx-who { margin-top: 12px; color: var(--muted); font-size: 14px; }
 
 .fx-lead { font-size: 18px; line-height: 1.45; letter-spacing: -0.01em; max-width: 60ch; text-wrap: pretty; }
 
@@ -84,7 +85,6 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 
 /* Hoja 2 */
 .fx-strip { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.fx-strip .fx-mark { color: var(--deep); }
 .fx-strip .fx-mono { color: var(--soft); font-size: 11.5px; text-align: right; }
 
 .fx-offer { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; padding: 22px 26px; border-radius: 8px; background: var(--deep); color: var(--cream); }
@@ -126,7 +126,7 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 .fx-ideas li { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 8px; background: var(--tint); break-inside: avoid; }
 .fx-ideas b { font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
 .fx-ideas p { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.fx-idea-tag { color: var(--soft); font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.fx-idea-tag { color: var(--soft); font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 .fx-idea-tag.is-ours { color: var(--jade-ink); }
 .fx-next-offer { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 20px; border: 1px solid var(--deep); border-radius: 8px; }
 .fx-next-offer b { font-size: 16px; }
@@ -138,7 +138,6 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 /* Hoja 4: lista de precios. Tres columnas por línea, sin cajas; la que le
    recomendamos se vuelve verde profundo y es lo primero que ve. */
 .fx-svc-sheet { gap: 30px; }
-.fx-cover-price { padding-bottom: 26px; }
 .fx-cover-price h1 { font-size: 36px; }
 .fx-group { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 14px; }
 .fx-group h3 { margin: 0; white-space: nowrap; }
@@ -157,7 +156,7 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 .fx-tier.is-rec .fx-tier-month { color: var(--jade); }
 .fx-tier.is-rec p { color: #c4d2cb; }
 .fx-tier.is-rec .fx-tier-meta { color: #9fb4ab; }
-.fx-tag { align-self: flex-start; padding: 2px 8px; border-radius: 4px; background: var(--jade); color: var(--deep); font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; }
+.fx-tag { align-self: flex-start; padding: 2px 8px; border-radius: 4px; background: var(--jade); color: var(--deep); font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
 .fx-price-cta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 16px 20px; border-radius: 8px; background: var(--tint); font-size: 12.5px; color: var(--deep); }
 
 .fx-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; color: var(--soft); font-size: 11px; }
@@ -165,7 +164,6 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 /* Celular: la misma hoja, en una columna */
 @media (max-width: 640px) {
   .fx-sheet { min-height: 0; padding: 20px 16px; gap: 24px; }
-  .fx-cover { padding: 18px 20px 24px; }
   .fx-cover h1 { font-size: 32px; }
   .fx-cover-top { margin-bottom: 28px; }
   .fx-dim-head { flex-direction: column; gap: 4px; }
