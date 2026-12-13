@@ -29,8 +29,8 @@ const paras = (t: string) => t.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)
 
 /**
  * The sheets that leave, as one PDF: 1 the diagnosis, 2 the proposal with its
- * price, 3 ideas beyond the catalog, the price list (can be left out when
- * printing) and the savings assumptions. Everything printed
+ * price, 3 approved ideas, the next offer and how the savings were figured,
+ * 4 the price list (can be left out when printing, and reads on its own). Everything printed
  * is reviewed text, a computed figure or a line of the offer catalog. Each
  * sheet carries one idea; detail that only backs a figure goes to the last one.
  */
@@ -57,7 +57,6 @@ export function FichaView({
   const reach = [contact?.booking, contact?.phone, contact?.email].filter(Boolean) as string[];
   const notes = top?.roi.assumptions ?? [];
   const ideas = reviewIdeas(row).filter((i) => i.incluir);
-  const extra = ideas.length > 0 || (catalog?.length ?? 0) > 0 || notes.length > 0;
 
   const foot = (n: number) => (
     <footer className="fx-foot">
@@ -161,11 +160,11 @@ export function FichaView({
                   <dd className="fx-mono">{top.roi.monthsToRecover === null ? 'no aplica' : `${uno.format(top.roi.monthsToRecover)} meses`}</dd>
                 </div>
               </dl>
-              <p className="fx-fine">Estimado con tus respuestas.{notes.length ? ' Los supuestos están en la última hoja.' : ''}</p>
+              <p className="fx-fine">Estimado con tus respuestas.{notes.length ? ' Cómo lo calculamos, en la hoja 3.' : ''}</p>
             </section>
           </div>
 
-          {result.stack?.length ? (
+          {!free && result.stack?.length ? (
             <section>
               <h3>Con qué lo hacemos</h3>
               <dl className="fx-stack">
@@ -195,76 +194,100 @@ export function FichaView({
             )}
           </div>
 
-          {later && (
-            <p className="fx-later">
-              <span className="fx-label">Después</span>
-              <span>{later.title}: {offers[later.id]?.name ?? later.offer.name}, {price(later.offer)}</span>
-            </p>
-          )}
-
           {foot(2)}
         </article>
       )}
 
-      {/* Hoja 3: lo que va más allá de la propuesta, la lista de precios (se puede quitar) y las notas del cálculo */}
-      {extra ? (
+      {/* Hoja 3: lo que no cabe en la propuesta sin saturarla: otras ideas, lo que sigue y cómo se calculó */}
+      {top && (ideas.length > 0 || later || notes.length > 0) && (
         <article className="fx-sheet">
+          <header className="fx-strip">
+            <b className="fx-mark">{org}</b>
+            <span className="fx-mono">Para {row.contact.negocio}</span>
+          </header>
+          <h2 className="fx-title">Más allá de esta propuesta</h2>
+
           {ideas.length > 0 && (
             <section className="fx-block">
-              <h2>Otras ideas para tu negocio</h2>
-              <p className="fx-sub">Cosas que vimos en tus respuestas y que no cubre esta propuesta.</p>
+              <h3>Otras ideas para tu negocio</h3>
               <ul className="fx-ideas">
                 {ideas.map((i) => (
                   <li key={i.titulo}>
-                    <div className="fx-idea-head">
-                      <b>{i.titulo}</b>
-                      <span className={`fx-idea-tag${i.tipo === 'a-la-medida' ? ' is-ours' : ''}`}>
-                        {i.tipo === 'a-la-medida' ? 'Lo hacemos a la medida · se cotiza aparte' : 'Con otra herramienta'}
-                      </span>
-                    </div>
+                    <span className={`fx-idea-tag${i.tipo === 'a-la-medida' ? ' is-ours' : ''}`}>
+                      {i.tipo === 'a-la-medida' ? 'Lo hacemos a la medida' : 'Con otra herramienta'}
+                    </span>
+                    <b>{i.titulo}</b>
                     <p>{i.como}</p>
                   </li>
                 ))}
               </ul>
+              {ideas.some((i) => i.tipo === 'a-la-medida') && <p className="fx-fine">Lo que hacemos a la medida se cotiza aparte, después de una llamada.</p>}
             </section>
           )}
 
-          {catalog?.length ? (
-            <div className="fx-svc-part">
-              <div className="fx-svc-intro">
-                <h2>Servicios y precios</h2>
-                <p className="fx-sub">Precios en pesos mexicanos. Todo es pago único, salvo el Agente.</p>
+          {later && (
+            <section className="fx-block">
+              <h3>Cuando estés listo para el siguiente paso</h3>
+              <div className="fx-next-offer">
+                <div>
+                  <b>{offers[later.id]?.name ?? later.offer.name}</b>
+                  <p>{later.title}</p>
+                </div>
+                <span className="fx-mono">{price(later.offer)}</span>
               </div>
-              {catalog.map((g) => (
-                <section key={g.title} className="fx-block">
-                  <div className="fx-group">
-                    <h3>{g.title}</h3>
-                    {g.note && <span>{g.note}</span>}
-                  </div>
-                  <ul className="fx-svc">
-                    {g.offers.map((o) => (
-                      <li key={o.id} className={o.id === result.recommended ? 'is-rec' : undefined}>
-                        <div>
-                          <b>{o.name}{o.id === result.recommended && <span className="fx-tag">Recomendado para ti</span>}</b>
-                          {o.summary && <p>{o.summary}</p>}
-                        </div>
-                        <span className="fx-mono fx-svc-price">{price(o)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          ) : null}
+            </section>
+          )}
 
           {notes.length > 0 && (
             <section className="fx-notes">
               <h3>Cómo calculamos tu ahorro</h3>
-              <p>{notes.join('. ')}.</p>
+              <ul className="fx-dots">{notes.map((a) => <li key={a}>{a}</li>)}</ul>
             </section>
           )}
 
-          {foot(top ? 3 : 2)}
+          {foot(3)}
+        </article>
+      )}
+
+      {/* Hoja 4: la lista de precios, que también sirve sola; se puede quitar al imprimir */}
+      {catalog?.length ? (
+        <article className="fx-sheet fx-svc-sheet">
+          <header className="fx-cover fx-cover-price">
+            <div className="fx-cover-top">
+              <b className="fx-mark">{org}</b>
+              <span className="fx-mono">Precios en MXN</span>
+            </div>
+            <h1>Servicios y precios</h1>
+            <p className="fx-who">Pago único, sin mensualidad, salvo el Agente.</p>
+          </header>
+
+          {catalog.map((g) => (
+            <section key={g.title} className="fx-block">
+              <div className="fx-group">
+                <h3>{g.title}</h3>
+                {g.note && <span>{g.note}</span>}
+              </div>
+              <ul className="fx-tiers">
+                {g.offers.map((o) => {
+                  const rec = o.id === result.recommended;
+                  return (
+                    <li key={o.id} className={rec ? 'fx-tier is-rec' : 'fx-tier'}>
+                      {rec && <span className="fx-tag">Para ti</span>}
+                      <b className="fx-tier-name">{o.name}</b>
+                      <span className="fx-tier-price fx-mono">{peso(o.setup)}</span>
+                      {o.monthly ? <span className="fx-tier-month fx-mono">+ {peso(o.monthly)} al mes</span> : null}
+                      {o.summary && <p>{o.summary}</p>}
+                      {o.delivery && <span className="fx-tier-meta">Entrega en {o.delivery}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+
+          {reach.length > 0 && <p className="fx-price-cta"><span className="fx-label">¿Platicamos?</span><span className="fx-mono">{reach.join('  ·  ')}</span></p>}
+
+          {foot(top ? 4 : 2)}
         </article>
       ) : null}
     </main>

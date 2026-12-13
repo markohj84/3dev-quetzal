@@ -30,12 +30,12 @@ const mx = new Intl.NumberFormat('es-MX');
 // Una línea por servicio, en palabras del dueño, para la hoja de servicios. El
 // catálogo trae notas internas ("fuera de la escalera") que no van al cliente.
 const SUMMARY: Record<string, string> = {
-  'web-esencial': 'Sitio de una sección con asistente web incluido. Hospedaje y dominio el primer año.',
-  'web-completa': 'Sitio de hasta 10 secciones con asistente en web y WhatsApp incluido.',
-  'tienda-en-linea': 'Sitio con catálogo de productos y asistente en web y WhatsApp. El cobro en línea se cotiza aparte.',
-  'asistente-web': 'Chat con IA en tu sitio o por enlace: contesta, agenda y te avisa de cada prospecto.',
-  'asistente-whatsapp': 'Todo lo del Asistente web, también en WhatsApp, con memoria de 90 días y seguimiento.',
-  agente: 'Asistente en web y WhatsApp más una automatización conectada a tu negocio.',
+  'web-esencial': 'Sitio de una sección con asistente web.',
+  'web-completa': 'Sitio de hasta 10 secciones con asistente en web y WhatsApp.',
+  'tienda-en-linea': 'Catálogo de productos con asistente en web y WhatsApp.',
+  'asistente-web': 'Contesta, agenda y te avisa de cada prospecto.',
+  'asistente-whatsapp': 'Lo mismo, también en WhatsApp, con memoria y seguimiento.',
+  agente: 'Además actúa: una automatización conectada a tu negocio.',
 };
 
 /** Condiciones cortas: el catálogo las escribe para el equipo, la ficha para el dueño. */
@@ -582,7 +582,7 @@ const definition: DiagnosticDefinition = {
   ].join(' '),
   catalog: [
     { title: 'Sitios web', offers: ['web-esencial', 'web-completa', 'tienda-en-linea'].map(offer) },
-    { title: 'Asistentes de IA', note: 'También sobre el sitio que ya tengas, o por enlace.', offers: ['asistente-web', 'asistente-whatsapp', 'agente'].map(offer) },
+    { title: 'Asistentes de IA', note: 'Sobre el sitio que ya tengas, o por enlace.', offers: ['asistente-web', 'asistente-whatsapp', 'agente'].map(offer) },
   ],
   draftRules: [
     'No te compares con agencias ni competidores.',
