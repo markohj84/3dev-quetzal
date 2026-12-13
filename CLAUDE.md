@@ -476,9 +476,10 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   carta que se imprimen a un PDF y se envían, una idea por hoja: la 1 es el
   diagnóstico (semáforo y un cierre con la recomendación, su precio y el
   siguiente paso, para quien solo lee esa hoja), la 2 la cotización (precio,
-  qué incluye, ahorro, con qué se hace, condiciones y cuidados) y la 3 las
-  otras ideas aprobadas, todos los servicios con su precio (`catalog` en la
-  definición; se puede quitar al imprimir) y los supuestos del ahorro. Alcance y condiciones salen de
+  qué incluye, ahorro, condiciones y cuidados; "con qué lo hacemos" solo en
+  los niveles profundos), la 3 lo que va más allá (otras ideas aprobadas, la
+  siguiente oferta y cómo se calculó el ahorro) y la 4 la lista de precios
+  (`catalog` en la definición), que se puede quitar al imprimir y se lee sola. Alcance y condiciones salen de
   `offer.lock.json` como el precio; las frases cortas para el cliente
   (`summary`, condiciones) se escriben en la definición. El contacto sale de
   `contact`. El Express es gratis para el prospecto y la ficha lo dice; los
