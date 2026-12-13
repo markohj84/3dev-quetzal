@@ -182,7 +182,7 @@ const definition: DiagnosticDefinition = {
   name: 'Diagnóstico 3dev',
   title: 'Descubre qué puede hacer la IA por tu negocio',
   intro:
-    'Contesta estas preguntas en unos 10 minutos. Con tus respuestas preparamos tu diagnóstico: dónde pierde tiempo o clientes tu negocio, qué solución de IA lo resuelve, con qué tecnología se construiría y el ahorro estimado. Lo revisa una persona antes de enviártelo.',
+    'Doce preguntas, unos 3 minutos. Con tus respuestas preparamos tu diagnóstico: dónde pierde tiempo o clientes tu negocio, qué solución de IA lo resuelve, con qué tecnología se construiría y cuánto ahorrarías. Lo revisa una persona antes de enviártelo.',
   dimensions: [
     { id: 'atencion', label: 'Atención y ventas' },
     { id: 'operacion', label: 'Operación' },
@@ -199,11 +199,8 @@ const definition: DiagnosticDefinition = {
     { id: 'decision', title: 'Reglas y decisión' },
   ],
   questions: [
-    { id: 'ticket', section: 'negocio', kind: 'number', label: '¿Cuál es tu venta o ticket promedio?', unit: 'MXN', min: 1, max: 10_000_000, required: true },
-    { id: 'ventas_mes', section: 'negocio', kind: 'number', label: '¿Cuántas ventas o clientes cierras al mes, aproximadamente?', min: 0, max: 100_000, required: true },
-    { id: 'equipo', section: 'negocio', kind: 'number', label: '¿Cuántas personas trabajan contigo?', min: 0, max: 10_000 },
-    { id: 'tarea_quitar', section: 'negocio', kind: 'text', label: 'Si pudieras quitarte una tarea mañana, ¿cuál sería?', maxLength: 400 },
-
+    // Orden del asistente: primero lo fácil (cómo te contactan), el dinero al final,
+    // los datos de contacto después de todo. 'call' = se pregunta en la llamada.
     {
       id: 'canales',
       section: 'atencion',
@@ -220,7 +217,7 @@ const definition: DiagnosticDefinition = {
       ],
     },
     {
-      id: 'mensajes_dia',
+      id: 'mensajes_dia', presets: [{ label: 'Menos de 10', value: 5 }, { label: '10 a 30', value: 20 }, { label: '30 a 60', value: 45 }, { label: 'Más de 60', value: 80 }],
       section: 'atencion',
       kind: 'number',
       label: '¿Cuántos mensajes o llamadas recibes al día?',
@@ -260,22 +257,17 @@ const definition: DiagnosticDefinition = {
         { value: 'no_contesta', label: 'Muchos se quedan sin respuesta', scores: { atencion: 1 } },
       ],
     },
-    { id: 'preguntas_top', section: 'atencion', kind: 'text', label: '¿Cuáles son las preguntas que más te hacen?', maxLength: 600 },
     {
-      id: 'conversion',
-      section: 'atencion',
-      kind: 'number',
-      label: 'De cada 10 personas que preguntan, ¿cuántas compran o agendan?',
-      min: 0,
-      max: 10,
-      bands: [
-        { upTo: 1, scores: { atencion: 1 } },
-        { upTo: 3, scores: { atencion: 2 } },
-        { upTo: 5, scores: { atencion: 3 } },
-        { upTo: 10, scores: { atencion: 4 } },
+      id: 'seguimiento',
+      section: 'operacion',
+      kind: 'choice',
+      label: '¿Le das seguimiento a quien preguntó y no compró?',
+      options: [
+        { value: 'automatico', label: 'Sí, de forma automática', scores: { operacion: 5, atencion: 4 } },
+        { value: 'manual', label: 'A veces, a mano', scores: { operacion: 3 } },
+        { value: 'no', label: 'No', scores: { operacion: 1, atencion: 2 } },
       ],
     },
-
     {
       id: 'agenda',
       section: 'operacion',
@@ -286,21 +278,6 @@ const definition: DiagnosticDefinition = {
         { value: 'calendario', label: 'En un calendario (Google, Outlook)', scores: { operacion: 3 } },
         { value: 'cuaderno', label: 'En libreta, Excel o en el chat', scores: { operacion: 1 } },
         { value: 'no_aplica', label: 'Mi negocio no agenda' },
-      ],
-    },
-    {
-      id: 'cotizacion_min',
-      section: 'operacion',
-      kind: 'number',
-      label: '¿Cuántos minutos te toma hacer una cotización? (0 si no cotizas)',
-      unit: 'minutos',
-      min: 0,
-      max: 10_000,
-      bands: [
-        { upTo: 0, scores: {} },
-        { upTo: 10, scores: { operacion: 4 } },
-        { upTo: 30, scores: { operacion: 3 } },
-        { upTo: 10_000, scores: { operacion: 1 } },
       ],
     },
     {
@@ -315,17 +292,6 @@ const definition: DiagnosticDefinition = {
       ],
     },
     {
-      id: 'seguimiento',
-      section: 'operacion',
-      kind: 'choice',
-      label: '¿Le das seguimiento a quien preguntó y no compró?',
-      options: [
-        { value: 'automatico', label: 'Sí, de forma automática', scores: { operacion: 5, atencion: 4 } },
-        { value: 'manual', label: 'A veces, a mano', scores: { operacion: 3 } },
-        { value: 'no', label: 'No', scores: { operacion: 1, atencion: 2 } },
-      ],
-    },
-    {
       id: 'info_escrita',
       section: 'operacion',
       kind: 'choice',
@@ -337,7 +303,6 @@ const definition: DiagnosticDefinition = {
         { value: 'no', label: 'No, lo sé de memoria', scores: { datos: 1 } },
       ],
     },
-
     {
       id: 'sistemas',
       section: 'herramientas',
@@ -353,37 +318,6 @@ const definition: DiagnosticDefinition = {
       ],
     },
     {
-      id: 'sistemas_nombres',
-      section: 'herramientas',
-      kind: 'text',
-      label: 'Opcional: ¿cómo se llaman? (por ejemplo: Contpaqi, Shopify, Google Calendar)',
-      maxLength: 300,
-    },
-    {
-      id: 'integrados',
-      section: 'herramientas',
-      kind: 'choice',
-      label: '¿Tus herramientas se pasan información entre sí?',
-      options: [
-        { value: 'si', label: 'Sí', scores: { herramientas: 5 } },
-        { value: 'algunas', label: 'Algunas', scores: { herramientas: 3 } },
-        { value: 'no', label: 'No, cada una va por su lado', scores: { herramientas: 1 } },
-      ],
-    },
-    { id: 'ia_previa', section: 'herramientas', kind: 'text', label: '¿Ya usas alguna IA o automatización? ¿Qué funcionó y qué no?', maxLength: 400 },
-    {
-      id: 'responsable',
-      section: 'herramientas',
-      kind: 'choice',
-      label: '¿Quién se haría cargo de una solución nueva?',
-      options: [
-        { value: 'equipo', label: 'Alguien de mi equipo, con tiempo para eso', scores: { personas: 5 } },
-        { value: 'yo', label: 'Yo, entre todo lo demás', scores: { personas: 3 } },
-        { value: 'nadie', label: 'No hay quién', scores: { personas: 1 } },
-      ],
-    },
-
-    {
       id: 'datos_sensibles',
       section: 'decision',
       kind: 'choice',
@@ -395,10 +329,74 @@ const definition: DiagnosticDefinition = {
         { value: 'salud_finanzas', label: 'Sí: salud, finanzas o menores de edad', scores: { riesgo: 1 } },
       ],
     },
-    { id: 'nunca_decir', section: 'decision', kind: 'text', label: '¿Qué nunca debería decir o hacer un asistente en nombre de tu negocio?', maxLength: 400 },
-    { id: 'exito_90', section: 'decision', kind: 'text', label: '¿Qué tendría que pasar en 90 días para que digas que valió la pena?', maxLength: 400 },
+    { id: 'ticket', presets: [{ label: 'Hasta $500', value: 300 }, { label: '$500 a $2,000', value: 1200 }, { label: '$2,000 a $10,000', value: 5000 }, { label: 'Más de $10,000', value: 20000 }], section: 'negocio', kind: 'number', label: '¿Cuánto vale una venta promedio?', unit: 'MXN', min: 1, max: 10_000_000, required: true },
+    { id: 'ventas_mes', presets: [{ label: 'Hasta 10', value: 5 }, { label: '10 a 30', value: 20 }, { label: '30 a 100', value: 60 }, { label: 'Más de 100', value: 150 }], section: 'negocio', kind: 'number', label: '¿Cuántas ventas cierras al mes?', min: 0, max: 100_000, required: true },
     {
-      id: 'decide',
+      id: 'cotizacion_min', step: 'optional', presets: [{ label: 'No cotizo', value: 0 }, { label: 'Menos de 10 min', value: 5 }, { label: '10 a 30 min', value: 20 }, { label: 'Más de 30 min', value: 45 }],
+      section: 'operacion',
+      kind: 'number',
+      label: '¿Cuánto te toma hacer una cotización?',
+      unit: 'minutos',
+      min: 0,
+      max: 10_000,
+      bands: [
+        { upTo: 0, scores: {} },
+        { upTo: 10, scores: { operacion: 4 } },
+        { upTo: 30, scores: { operacion: 3 } },
+        { upTo: 10_000, scores: { operacion: 1 } },
+      ],
+    },
+    {
+      id: 'integrados', step: 'optional',
+      section: 'herramientas',
+      kind: 'choice',
+      label: '¿Tus herramientas se pasan información entre sí?',
+      options: [
+        { value: 'si', label: 'Sí', scores: { herramientas: 5 } },
+        { value: 'algunas', label: 'Algunas', scores: { herramientas: 3 } },
+        { value: 'no', label: 'No, cada una va por su lado', scores: { herramientas: 1 } },
+      ],
+    },
+    {
+      id: 'responsable', step: 'optional',
+      section: 'herramientas',
+      kind: 'choice',
+      label: '¿Quién se haría cargo de una solución nueva?',
+      options: [
+        { value: 'equipo', label: 'Alguien de mi equipo, con tiempo para eso', scores: { personas: 5 } },
+        { value: 'yo', label: 'Yo, entre todo lo demás', scores: { personas: 3 } },
+        { value: 'nadie', label: 'No hay quién', scores: { personas: 1 } },
+      ],
+    },
+    { id: 'equipo', step: 'call', section: 'negocio', kind: 'number', label: '¿Cuántas personas trabajan contigo?', min: 0, max: 10_000 },
+    { id: 'tarea_quitar', step: 'call', section: 'negocio', kind: 'text', label: 'Si pudieras quitarte una tarea mañana, ¿cuál sería?', maxLength: 400 },
+    { id: 'preguntas_top', step: 'call', section: 'atencion', kind: 'text', label: '¿Cuáles son las preguntas que más te hacen?', maxLength: 600 },
+    {
+      id: 'conversion', step: 'call',
+      section: 'atencion',
+      kind: 'number',
+      label: 'De cada 10 personas que preguntan, ¿cuántas compran o agendan?',
+      min: 0,
+      max: 10,
+      bands: [
+        { upTo: 1, scores: { atencion: 1 } },
+        { upTo: 3, scores: { atencion: 2 } },
+        { upTo: 5, scores: { atencion: 3 } },
+        { upTo: 10, scores: { atencion: 4 } },
+      ],
+    },
+    {
+      id: 'sistemas_nombres', step: 'call',
+      section: 'herramientas',
+      kind: 'text',
+      label: '¿Cómo se llaman tus sistemas? (por ejemplo: Contpaqi, Shopify, Google Calendar)',
+      maxLength: 300,
+    },
+    { id: 'ia_previa', step: 'call', section: 'herramientas', kind: 'text', label: '¿Ya usas alguna IA o automatización? ¿Qué funcionó y qué no?', maxLength: 400 },
+    { id: 'nunca_decir', step: 'call', section: 'decision', kind: 'text', label: '¿Qué nunca debería decir o hacer un asistente en nombre de tu negocio?', maxLength: 400 },
+    { id: 'exito_90', step: 'call', section: 'decision', kind: 'text', label: '¿Qué tendría que pasar en 90 días para que digas que valió la pena?', maxLength: 400 },
+    {
+      id: 'decide', step: 'call',
       section: 'decision',
       kind: 'choice',
       label: '¿Quién decide una compra así?',
@@ -409,15 +407,15 @@ const definition: DiagnosticDefinition = {
       ],
     },
     {
-      id: 'sueldo_atencion',
+      id: 'sueldo_atencion', step: 'call',
       section: 'decision',
       kind: 'number',
-      label: 'Opcional: ¿cuánto pagas al mes a quien atiende mensajes? (para calcular el ahorro)',
+      label: '¿Cuánto pagas al mes a quien atiende mensajes? (para calcular el ahorro)',
       unit: 'MXN',
       min: 0,
       max: 1_000_000,
     },
-    { id: 'margen', section: 'decision', kind: 'number', label: 'Opcional: ¿qué margen de ganancia tienes por venta?', unit: '%', min: 0, max: 100 },
+    { id: 'margen', step: 'call', section: 'decision', kind: 'number', label: '¿Qué margen de ganancia tienes por venta?', unit: '%', min: 0, max: 100 },
   ],
   opportunities: [
     {
@@ -481,6 +479,7 @@ const definition: DiagnosticDefinition = {
     let margin = 0.3;
     if (typeof a.margen === 'number') margin = a.margen / 100;
     else assumptions.push('Tu margen por venta es de 30% (no nos diste el tuyo)');
+    assumptions.push('Donde elegiste un rango, usamos un valor dentro de ese rango');
     return { costPerHour, ticket: num(a, 'ticket'), margin, assumptions };
   },
   // Los niveles 2 y 3 del método de consultoría: se eligen en la revisión cuando

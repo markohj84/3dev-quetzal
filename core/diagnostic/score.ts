@@ -19,6 +19,12 @@ interface BaseQuestion {
   label: string;
   help?: string;
   required?: boolean;
+  /**
+   * Where the form asks it. main (default): its own screen. optional: one
+   * skippable screen near the end. call: not on the form; asked in the call
+   * and typed in by the reviewer, so it can never be required.
+   */
+  step?: 'main' | 'optional' | 'call';
 }
 
 export interface Option {
@@ -29,7 +35,15 @@ export interface Option {
 }
 
 export type Question =
-  | (BaseQuestion & { kind: 'number'; unit?: string; min?: number; max?: number; bands?: { upTo: number; scores: Scores }[] })
+  | (BaseQuestion & {
+      kind: 'number';
+      unit?: string;
+      min?: number;
+      max?: number;
+      bands?: { upTo: number; scores: Scores }[];
+      /** Ranges to tap instead of typing: the value is one representative number of the range. */
+      presets?: { label: string; value: number }[];
+    })
   | (BaseQuestion & { kind: 'choice'; options: Option[] })
   | (BaseQuestion & { kind: 'multi'; options: Option[] })
   | (BaseQuestion & { kind: 'text'; maxLength?: number });
@@ -292,6 +306,12 @@ export function checkDefinition(def: DiagnosticDefinition): string[] {
     if (ids.has(q.id)) problems.push(`pregunta repetida: ${q.id}`);
     ids.add(q.id);
     if (!sections.has(q.section)) problems.push(`${q.id}: sección desconocida ${q.section}`);
+    if (q.required && q.step === 'call') problems.push(`${q.id}: obligatoria pero fuera del formulario`);
+    if (q.kind === 'number') {
+      for (const p of q.presets ?? []) {
+        if ((q.min !== undefined && p.value < q.min) || (q.max !== undefined && p.value > q.max)) problems.push(`${q.id}: rango "${p.label}" fuera de min/max`);
+      }
+    }
     const scoreSets =
       q.kind === 'number' ? (q.bands ?? []).map((b) => b.scores) : q.kind === 'choice' || q.kind === 'multi' ? q.options.map((o) => o.scores ?? {}) : [];
     for (const s of scoreSets) for (const d of Object.keys(s)) if (!dims.has(d)) problems.push(`${q.id}: dimensión desconocida ${d}`);
@@ -387,6 +407,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const broken = { ...def, questions: [...def.questions, { id: 'msgs', section: 'zz', label: 'x', kind: 'choice' as const, options: [{ value: 'a', label: 'a', scores: { otra: 3 as Level } }] }] };
   assert.deepEqual(checkDefinition(broken), ['pregunta repetida: msgs', 'msgs: sección desconocida zz', 'msgs: dimensión desconocida otra']);
   assert.deepEqual(checkDefinition({ ...def, levels: [] }), ['sin niveles de redacción']);
+  const offForm = { ...def, questions: def.questions.map((q) => (q.id === 'msgs' ? { ...q, step: 'call' as const, presets: [{ label: 'x', value: -1 }] } : q)) };
+  assert.deepEqual(checkDefinition(offForm), ['msgs: obligatoria pero fuera del formulario', 'msgs: rango "x" fuera de min/max']);
 
   console.log('diagnostic/score.ts self-check passed');
 }
