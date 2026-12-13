@@ -2,7 +2,7 @@ import { requireAdmin } from '../../access';
 import { STATUS_LABEL, peso } from '../../diagnosticos';
 import type { DiagnosticRow } from '../../../../core/diagnostic/store';
 
-type ListRow = Pick<DiagnosticRow, 'id' | 'client_id' | 'at' | 'contact' | 'result' | 'status' | 'draft_error'> & { has_draft: boolean };
+type ListRow = Pick<DiagnosticRow, 'id' | 'client_id' | 'at' | 'contact' | 'result' | 'status' | 'draft_error' | 'recommended_override'> & { has_draft: boolean };
 
 const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -11,7 +11,7 @@ export default async function DiagnosticosPage({ searchParams }: { searchParams:
   const sb = await requireAdmin();
   let query = sb
     .from('diagnostics')
-    .select('id, client_id, at, contact, result, status, draft_error, has_draft:draft->unverifiedNumbers')
+    .select('id, client_id, at, contact, result, status, draft_error, recommended_override, has_draft:draft->unverifiedNumbers')
     .order('at', { ascending: false })
     .limit(200);
   if (estado === 'nuevo' || estado === 'revisado' || estado === 'enviado') query = query.eq('status', estado);
@@ -33,7 +33,7 @@ export default async function DiagnosticosPage({ searchParams }: { searchParams:
       {rows.length ? (
         <ul className="list">
           {rows.map((r) => {
-            const top = r.result.opportunities.find((o) => o.id === r.result.recommended);
+            const top = r.result.opportunities.find((o) => o.id === (r.recommended_override ?? r.result.recommended));
             return (
               <li key={r.id} className="item">
                 <div className="row-top">

@@ -4,6 +4,7 @@ import { LIGHT_LABEL, STATUS_LABEL, answerRows, dolares, finalFromForm, modelLab
 import { assistantFor, listTenants } from '../../../../assistant';
 import { loadDefinition } from '../../../../diagnostico/definition';
 import { draftDiagnostic } from '../../../../diagnostico/process';
+import { effectiveResult } from '../../../../diagnostico/effective';
 import { Submit } from '../../../../panel/submit';
 import type { DiagnosticRow, DiagnosticStatus } from '../../../../../core/diagnostic/store';
 
@@ -67,14 +68,32 @@ async function deepen(form: FormData) {
   redirect(`/admin/diagnosticos/${id}`);
 }
 
-export default async function DiagnosticoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ guardado?: string }> }) {
+async function chooseRecommendation(form: FormData) {
+  'use server';
+  const id = String(form.get('id'));
+  const { sb, row } = await load(id);
+  const pick = String(form.get('pick') ?? '');
+  // Only an option that applied; an empty pick goes back to the rules' choice.
+  const override = row.result.opportunities.some((o) => o.id === pick) && pick !== row.result.recommended ? pick : null;
+  const { error } = await sb.from('diagnostics').update({ recommended_override: override }).eq('id', id);
+  if (error) throw error;
+  redirect(`/admin/diagnosticos/${id}?recomendacion=1`);
+}
+
+export default async function DiagnosticoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ guardado?: string; recomendacion?: string }> }) {
   const { id } = await params;
-  const { guardado } = await searchParams;
+  const { guardado, recomendacion } = await searchParams;
   const { row } = await load(id);
   const entry = await entryFor(row.client_id);
   const def = entry ? await loadDefinition(entry.folder) : null;
   const text = reportText(row);
-  const { result, contact } = row;
+  const { contact } = row;
+  const result = effectiveResult(def, row);
+  const overridden = result.recommended !== row.result.recommended;
+  const rulesPick = row.result.opportunities.find((o) => o.id === row.result.recommended);
+  const comments = (def?.questions ?? []).filter((q) => q.step === 'final' && typeof row.answers[q.id] === 'string' && row.answers[q.id]);
+  const analysis = row.draft?.draft.analisis;
+  const suggested = analysis?.sugerencia ? result.opportunities.find((o) => o.id === analysis.sugerencia) : undefined;
   const top = result.opportunities.find((o) => o.id === result.recommended);
   const others = result.opportunities.filter((o) => o.id !== result.recommended);
   const unverified = row.draft?.unverifiedNumbers ?? [];
@@ -99,6 +118,37 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
         {fecha.format(new Date(row.at))}
       </p>
       {guardado && <p className="notice">Cambios guardados.</p>}
+      {recomendacion && <p className="notice">Recomendación actualizada. Vuelve a redactar para que el texto la siga.</p>}
+
+      {(comments.length > 0 || analysis) && (
+        <section className="card">
+          <h3>Comentario del cliente</h3>
+          {comments.map((q) => (
+            <blockquote key={q.id} className="client-note">{String(row.answers[q.id])}</blockquote>
+          ))}
+          {analysis ? (
+            <>
+              <p><b>Lectura de la IA:</b> {analysis.lectura}</p>
+              {suggested && suggested.id !== result.recommended ? (
+                <div className="suggestion">
+                  <p>
+                    <b>Sugiere considerar:</b> {suggested.title} → {suggested.offer.name}. {analysis.porque}
+                  </p>
+                  <form action={chooseRecommendation}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <input type="hidden" name="pick" value={suggested.id} />
+                    <Submit pending="Cambiando…">Usar como recomendación</Submit>
+                  </form>
+                </div>
+              ) : (
+                <p className="sub">{analysis.porque || 'La recomendación sigue siendo la mejor con lo que escribió.'}</p>
+              )}
+            </>
+          ) : (
+            <p className="sub">El análisis aparece cuando se redacta el borrador.</p>
+          )}
+        </section>
+      )}
 
       <section className="card">
         <h3>Semáforo</h3>
@@ -113,7 +163,17 @@ export default async function DiagnosticoPage({ params, searchParams }: { params
       </section>
 
       <section className="card">
-        <h3>Recomendación</h3>
+        <div className="row-top">
+          <h3>Recomendación</h3>
+          {overridden && (
+            <form action={chooseRecommendation}>
+              <input type="hidden" name="id" value={row.id} />
+              <input type="hidden" name="pick" value="" />
+              <Submit className="secondary" pending="Cambiando…">Volver a la del sistema</Submit>
+            </form>
+          )}
+        </div>
+        {overridden && rulesPick && <p className="notice warn">Elegida por ti en lugar de la del sistema ({rulesPick.title}).</p>}
         {top ? (
           <>
             <p><b>{top.title}</b> → {top.offer.name}: {peso(top.offer.setup)}{top.offer.monthly ? ` + ${peso(top.offer.monthly)}/mes` : ' pago único'}</p>

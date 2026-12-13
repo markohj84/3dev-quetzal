@@ -45,3 +45,7 @@
 .panel .stack small { color: var(--muted); font-size: 13px; }
 .panel .pill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .panel .pill.warn { background: var(--warn-soft); color: var(--warn-ink); }
+
+.panel .client-note { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--brand); background: var(--sunken); border-radius: 0 var(--r-md) var(--r-md) 0; white-space: pre-wrap; }
+.panel .suggestion { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--brand-soft); }
+.panel .suggestion p { margin: 0; }

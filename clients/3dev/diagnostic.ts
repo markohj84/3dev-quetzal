@@ -199,6 +199,15 @@ const definition: DiagnosticDefinition = {
     { id: 'decision', title: 'Reglas y decisión' },
   ],
   questions: [
+    {
+      id: 'notas',
+      section: 'decision',
+      kind: 'text',
+      step: 'final',
+      label: '¿Algo más que debamos saber? (opcional)',
+      help: 'Por ejemplo: tenemos dos sucursales, ya probamos un bot y no funcionó, queremos empezar antes de marzo.',
+      maxLength: 600,
+    },
     // Orden del asistente: primero lo fácil (cómo te contactan), el dinero al final,
     // los datos de contacto después de todo. 'call' = se pregunta en la llamada.
     {

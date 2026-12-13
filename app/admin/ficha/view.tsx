@@ -1,14 +1,15 @@
 import { LIGHT_LABEL, dolares, peso, reportText } from '../diagnosticos';
 import { PrintButton } from './print-button';
 import type { DiagnosticRow } from '../../../core/diagnostic/store';
+import type { DiagnosticResult } from '../../../core/diagnostic/score';
 import './ficha.css';
 
 const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'long' });
 
-export function FichaView({ row, org, name, level, fontClass }: { row: DiagnosticRow; org: string; name: string; level: string; fontClass: string }) {
+export function FichaView({ row, result, org, name, level, fontClass }: { row: DiagnosticRow; result: DiagnosticResult; org: string; name: string; level: string; fontClass: string }) {
   const text = reportText(row);
-  const top = row.result.opportunities.find((o) => o.id === row.result.recommended);
-  const next = row.result.opportunities.filter((o) => o.id !== row.result.recommended).slice(0, 2);
+  const top = result.opportunities.find((o) => o.id === result.recommended);
+  const next = result.opportunities.filter((o) => o.id !== result.recommended).slice(0, 2);
   return (
     <main className={`ficha ${fontClass}`}>
       <PrintButton />
@@ -30,7 +31,7 @@ export function FichaView({ row, org, name, level, fontClass }: { row: Diagnosti
         <section>
           <h2>Cómo está tu negocio hoy</h2>
           <ul className="ficha-lights">
-            {row.result.dimensions.filter((d) => d.score !== null).map((d) => (
+            {result.dimensions.filter((d) => d.score !== null).map((d) => (
               <li key={d.id} className={`l-${d.light}`}>
                 <div><b>{d.label}</b><span>{LIGHT_LABEL[d.light!]}</span></div>
                 {text.evidencia[d.id] && <p>{text.evidencia[d.id]}</p>}
@@ -53,12 +54,12 @@ export function FichaView({ row, org, name, level, fontClass }: { row: Diagnosti
           </section>
         )}
 
-        {row.result.stack?.length ? (
+        {result.stack?.length ? (
           <section>
             <h2>Cómo lo construiríamos</h2>
             <table className="ficha-stack">
               <tbody>
-                {row.result.stack.map((s) => (
+                {result.stack.map((s) => (
                   <tr key={s.layer}>
                     <th>{s.layer}</th>
                     <td>
