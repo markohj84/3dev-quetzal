@@ -131,3 +131,7 @@ html:has(.dg), body:has(.dg) { background: #0c1f1a; margin: 0; color-scheme: dar
 .dg-done-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px; border-radius: 8px; background: var(--jade); color: var(--on-jade); }
 .dg-done h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.6px; }
 .dg-done p { margin: 0; color: var(--text-2); }
+
+.dg-note { margin-bottom: 16px; }
+.dg-hint { color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.dg-counter { justify-self: end; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }

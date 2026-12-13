@@ -10,7 +10,7 @@ export interface PublicQuestion {
   help?: string;
   required: boolean;
   kind: 'number' | 'choice' | 'multi' | 'text';
-  step: 'main' | 'optional';
+  step: 'main' | 'optional' | 'final';
   unit?: string;
   min?: number;
   max?: number;
@@ -66,6 +66,7 @@ export function DiagnosticForm({ title, intro, name, questions }: { title: strin
 
   const main = questions.filter((q) => q.step === 'main');
   const optional = questions.filter((q) => q.step === 'optional');
+  const finals = questions.filter((q) => q.step === 'final' && q.kind === 'text');
   const screens: Screen[] = [
     { kind: 'intro' },
     ...main.map((q) => ({ kind: 'question' as const, q })),
@@ -385,6 +386,14 @@ export function DiagnosticForm({ title, intro, name, questions }: { title: strin
                 {contactBad.has('correo') && <small className="dg-err">Escribe un correo válido o deja tu WhatsApp.</small>}
               </label>
             </div>
+            {finals.map((q) => (
+              <label key={q.id} className="dg-field dg-note">
+                <span>{q.label}</span>
+                {q.help && <small className="dg-hint">{q.help}</small>}
+                <textarea name={q.id} rows={3} maxLength={q.maxLength} value={str(q.id)} onChange={(e) => set(q.id, e.target.value)} />
+                {q.maxLength && <small className="dg-counter">{str(q.id).length} / {q.maxLength}</small>}
+              </label>
+            ))}
             <label className={`dg-consent${contactBad.has('consentimiento') ? ' is-bad' : ''}`}>
               <input type="checkbox" name="consentimiento" value="si" checked={str('consentimiento') === 'si'} onChange={(e) => set('consentimiento', e.target.checked ? 'si' : '')} />
               <span>

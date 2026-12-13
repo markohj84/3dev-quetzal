@@ -6,6 +6,7 @@ import { createUsageLog } from '../../core/store/db';
 import { draftFacts, writeDraft } from '../../core/diagnostic/draft';
 import { createDiagnosticStore, type DiagnosticRow } from '../../core/diagnostic/store';
 import type { DiagnosticDefinition } from '../../core/diagnostic/score';
+import { effectiveResult } from './effective';
 
 /** Where the review happens. Locally there is no public admin to link to. */
 export function reviewUrl(config: { domains?: string[] }, id: string): string | undefined {
@@ -21,7 +22,7 @@ export function reviewUrl(config: { domains?: string[] }, id: string): string | 
 export async function draftDiagnostic(
   assistant: Assistant,
   def: DiagnosticDefinition,
-  row: Pick<DiagnosticRow, 'id' | 'answers' | 'result' | 'contact'> & Partial<Pick<DiagnosticRow, 'level' | 'notes'>>,
+  row: Pick<DiagnosticRow, 'id' | 'answers' | 'result' | 'contact'> & Partial<Pick<DiagnosticRow, 'level' | 'notes' | 'recommended_override'>>,
 ) {
   const { config } = assistant;
   const level = def.levels.find((l) => l.id === row.level) ?? def.levels[0];
@@ -38,7 +39,7 @@ export async function draftDiagnostic(
       timeout: 240_000,
       maxRetries: 1,
     });
-    const { usage, ...draft } = await writeDraft(client, model, def, draftFacts(def, row.answers, row.result, row.contact, row.notes), level);
+    const { usage, ...draft } = await writeDraft(client, model, def, draftFacts(def, row.answers, effectiveResult(def, { answers: row.answers, result: row.result, recommended_override: row.recommended_override ?? null }), row.contact, row.notes), level);
     await store.setDraft(row.id, draft, null);
     if (usage) await createUsageLog(config.id).record(`diagnostico-${row.id}`, usage).catch((e) => console.error('diagnostic usage log failed', e));
   } catch (error) {

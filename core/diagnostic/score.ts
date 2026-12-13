@@ -21,10 +21,11 @@ interface BaseQuestion {
   required?: boolean;
   /**
    * Where the form asks it. main (default): its own screen. optional: one
-   * skippable screen near the end. call: not on the form; asked in the call
-   * and typed in by the reviewer, so it can never be required.
+   * skippable screen near the end. final: on the last screen, with the
+   * contact details. call: not on the form; asked in the call and typed in by
+   * the reviewer, so it can never be required.
    */
-  step?: 'main' | 'optional' | 'call';
+  step?: 'main' | 'optional' | 'final' | 'call';
 }
 
 export interface Option {
@@ -296,6 +297,16 @@ export function diagnose(def: DiagnosticDefinition, answers: Answers, ctx: Stack
   return { dimensions: scoreDimensions(def, answers), opportunities, recommended, ...(stack ? { stack } : {}) };
 }
 
+/**
+ * The reviewer may accept another of the opportunities that applied (one the
+ * draft suggested after reading the prospect's comments). Anything else keeps
+ * the rules' choice: an override never invents an option or a figure.
+ */
+export function withRecommendation(result: DiagnosticResult, id: string | null | undefined): DiagnosticResult {
+  if (!id || !result.opportunities.some((o) => o.id === id)) return result;
+  return { ...result, recommended: id };
+}
+
 /** For a client's own self-test: references that would only fail in front of a prospect. */
 export function checkDefinition(def: DiagnosticDefinition): string[] {
   const problems: string[] = [];
@@ -398,6 +409,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(r.opportunities[0].roi.monthlySavings, 1600);
   assert.equal(r.opportunities[0].roi.monthsToRecover, 3.8);
   assert.deepEqual(r.opportunities[0].roi.assumptions, ['20 h', 'margen 30%']);
+
+  // An accepted suggestion changes the recommendation only to an option that applied.
+  assert.equal(withRecommendation(r, 'chico').recommended, 'chico');
+  assert.equal(withRecommendation(r, 'nunca').recommended, 'grande', 'no aplicaba: se queda la de las reglas');
+  assert.equal(withRecommendation(r, null), r);
 
   // A monthly fee larger than the savings: no payback, said as such.
   const roi = computeRoi({ hoursPerMonth: 1, salesPerMonth: 0 }, def.economics({}), { ...offer, monthly: 5000 }, []);

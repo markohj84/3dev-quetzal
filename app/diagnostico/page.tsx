@@ -34,7 +34,7 @@ export default async function DiagnosticoPage() {
       help: q.help,
       required: Boolean(q.required),
       kind: q.kind,
-      step: q.step === 'optional' ? 'optional' : 'main',
+      step: q.step === 'optional' || q.step === 'final' ? q.step : 'main',
       unit: q.kind === 'number' ? q.unit : undefined,
       min: q.kind === 'number' ? q.min : undefined,
       max: q.kind === 'number' ? q.max : undefined,

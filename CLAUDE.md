@@ -494,6 +494,16 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   `<form>`: las pantallas ocultas siguen enviándose. Se envía con
   `startTransition`, no con la prop `action`, para no borrar el formulario si
   el servidor devuelve un error.
+- **Comentario libre** (`step: 'final'`, en 3dev "¿Algo más que debamos
+  saber?"): va en la última pantalla. El borrador lo recibe aparte de las
+  respuestas (`comentariosDelCliente`), marcado como texto del prospecto y
+  nunca como instrucciones, y devuelve `analisis`: lo que cambia y, si
+  aplica, la sugerencia de OTRA opción de las que aplicaban (`checkDraft`
+  descarta cualquier otra cosa). La sugerencia no cambia nada sola: en la
+  revisión, "Usar como recomendación" guarda `recommended_override`
+  (migración `20261213000000`); `effectiveResult` (`app/diagnostico/`) la
+  aplica y rehace el stack para la revisión, la ficha y la redacción. La
+  puntuación original queda en `result`.
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
 - **Tecnología** (`stack` en la definición): reglas que eligen, capa por capa,
   con qué se construiría la recomendación (canal, modelo de IA, conocimiento,

@@ -28,6 +28,8 @@ export interface DiagnosticRow {
   level: string;
   /** The reviewer's notes from the interview; they feed the deeper drafts as facts. */
   notes: string | null;
+  /** An opportunity the reviewer chose over the rules' pick, usually the draft's suggestion. */
+  recommended_override: string | null;
 }
 
 /**
