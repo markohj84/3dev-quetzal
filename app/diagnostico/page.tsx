@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Space_Grotesk } from 'next/font/google';
+import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
 import { getAssistantOr404 } from '../assistant';
 import { loadDefinition } from './definition';
 import { DiagnosticForm, type PublicQuestion } from './form';
 import './diagnostico.css';
 
-const font = Space_Grotesk({ subsets: ['latin'], variable: '--font-diag', display: 'swap' });
+const sans = Space_Grotesk({ subsets: ['latin'], variable: '--font-diag', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-diag-mono', display: 'swap' });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { folder } = await getAssistantOr404();
@@ -23,29 +24,31 @@ export default async function DiagnosticoPage() {
   if (!def) notFound();
 
   // The rubric stays on the server: the browser gets the questions, not what each answer is worth.
-  const questions: PublicQuestion[] = def.questions.map((q) => ({
-    id: q.id,
-    section: q.section,
-    label: q.label,
-    help: q.help,
-    required: Boolean(q.required),
-    kind: q.kind,
-    unit: q.kind === 'number' ? q.unit : undefined,
-    min: q.kind === 'number' ? q.min : undefined,
-    max: q.kind === 'number' ? q.max : undefined,
-    maxLength: q.kind === 'text' ? q.maxLength : undefined,
-    options: q.kind === 'choice' || q.kind === 'multi' ? q.options.map((o) => ({ value: o.value, label: o.label })) : undefined,
-  }));
+  // Questions for the call never reach the form.
+  const questions: PublicQuestion[] = def.questions
+    .filter((q) => q.step !== 'call')
+    .map((q) => ({
+      id: q.id,
+      section: q.section,
+      label: q.label,
+      help: q.help,
+      required: Boolean(q.required),
+      kind: q.kind,
+      step: q.step === 'optional' ? 'optional' : 'main',
+      unit: q.kind === 'number' ? q.unit : undefined,
+      min: q.kind === 'number' ? q.min : undefined,
+      max: q.kind === 'number' ? q.max : undefined,
+      presets: q.kind === 'number' ? q.presets : undefined,
+      maxLength: q.kind === 'text' ? q.maxLength : undefined,
+      options: q.kind === 'choice' || q.kind === 'multi' ? q.options.map((o) => ({ value: o.value, label: o.label })) : undefined,
+    }));
 
   return (
-    <main className={`diag ${font.variable}`}>
-      <header className="diag-hero">
-        <span className="diag-mark" aria-hidden="true">{config.organization.trim()[0]?.toUpperCase()}</span>
-        <p className="diag-kicker">{def.name} · {def.levels[0].label}</p>
-        <h1>{def.title}</h1>
-        <p>{def.intro}</p>
+    <main className={`dg ${sans.variable} ${mono.variable}`}>
+      <header className="dg-brand">
+        <span className="dg-logo">{config.organization}</span>
       </header>
-      <DiagnosticForm sections={def.sections} questions={questions} />
+      <DiagnosticForm title={def.title} intro={def.intro} name={def.name} questions={questions} />
     </main>
   );
 }
