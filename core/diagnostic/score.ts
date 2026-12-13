@@ -63,6 +63,13 @@ export interface Offer {
   name: string;
   setup: number;
   monthly: number | null;
+  /** One line for the price sheet. */
+  summary?: string;
+  /** Printed on the ficha as the quote's scope. Optional: without it the ficha shows only the price. */
+  includes?: string[];
+  delivery?: string | null;
+  /** Payment terms, usage limits and costs paid to third parties, one line each. */
+  terms?: string[];
 }
 
 export interface Opportunity {
@@ -138,6 +145,10 @@ export interface DiagnosticDefinition {
   levels: DraftLevel[];
   /** Kept for the review: what the drafted text may and may not say. */
   draftRules: string;
+  /** How the prospect reaches whoever sent the ficha; printed at its foot. */
+  contact?: { email?: string; phone?: string; web?: string; booking?: string };
+  /** The full price list, printed as the ficha's last sheet. Optional: without it the ficha has no price sheet. */
+  catalog?: { title: string; note?: string; offers: Offer[] }[];
 }
 
 export type Light = 'rojo' | 'amarillo' | 'verde';

@@ -17,14 +17,54 @@ interface LockItem {
   name: string;
   setup?: number | null;
   monthly?: number | null;
+  includes?: string[];
+  delivery?: string | null;
+  requires?: string;
+  limits?: { conversationsPerMonth?: number | string; extraBlock?: { conversations: number; price: number }; metaCost?: string; onlinePayment?: string };
 }
 const lock = JSON.parse(readFileSync(join(process.cwd(), 'clients', '3dev', 'offer.lock.json'), 'utf8')) as {
-  lines: { items: LockItem[] }[];
+  lines: { id: string; status?: string; currency?: string; payment?: string; items: LockItem[] }[];
 };
+const mx = new Intl.NumberFormat('es-MX');
+
+// Una línea por servicio, en palabras del dueño, para la hoja de servicios. El
+// catálogo trae notas internas ("fuera de la escalera") que no van al cliente.
+const SUMMARY: Record<string, string> = {
+  'web-esencial': 'Sitio de una sección con asistente web incluido. Hospedaje y dominio el primer año.',
+  'web-completa': 'Sitio de hasta 10 secciones con asistente en web y WhatsApp incluido.',
+  'tienda-en-linea': 'Sitio con catálogo de productos y asistente en web y WhatsApp. El cobro en línea se cotiza aparte.',
+  'asistente-web': 'Chat con IA en tu sitio o por enlace: contesta, agenda y te avisa de cada prospecto.',
+  'asistente-whatsapp': 'Todo lo del Asistente web, también en WhatsApp, con memoria de 90 días y seguimiento.',
+  agente: 'Asistente en web y WhatsApp más una automatización conectada a tu negocio.',
+};
+
+/** Condiciones cortas: el catálogo las escribe para el equipo, la ficha para el dueño. */
+function terms(id: string, line: { payment?: string }, item: LockItem): string[] {
+  const out: string[] = [];
+  if (line.payment) {
+    // La línea de asistentes trae el pago del Agente en la misma frase; cada oferta lleva solo la suya.
+    const [base, agent] = line.payment.split('; en el Agente, ');
+    out.push(agent && id === 'agente' ? agent[0].toUpperCase() + agent.slice(1) : base);
+  }
+  const l = item.limits;
+  if (typeof l?.conversationsPerMonth === 'number') {
+    out.push(`${mx.format(l.conversationsPerMonth)} conversaciones al mes incluidas${l.extraBlock ? ` (${mx.format(l.extraBlock.conversations)} más: $${mx.format(l.extraBlock.price)})` : ''}`);
+  } else if (l?.conversationsPerMonth) out.push(`Conversaciones al mes: ${l.conversationsPerMonth}`);
+  if (l?.metaCost) out.push('Los mensajes de WhatsApp los cobra Meta aparte, a costo');
+  if (item.requires) out.push('Necesitas un número que no use la app WhatsApp Business');
+  return out;
+}
+
+// El alcance y las condiciones de la cotización salen del mismo lock que el
+// precio: la ficha nunca promete algo que el catálogo no diga.
 function offer(id: string): Offer {
-  const item = lock.lines.flatMap((l) => l.items).find((i) => i.id === id);
-  if (!item || typeof item.setup !== 'number') throw new Error(`diagnóstico 3dev: la oferta ${id} no está en offer.lock.json`);
-  return { id: item.id, name: item.name, setup: item.setup, monthly: item.monthly ?? null };
+  const line = lock.lines.find((l) => l.items.some((i) => i.id === id));
+  const item = line?.items.find((i) => i.id === id);
+  if (!line || !item || typeof item.setup !== 'number') throw new Error(`diagnóstico 3dev: la oferta ${id} no está en offer.lock.json`);
+  return {
+    id: item.id, name: item.name, setup: item.setup, monthly: item.monthly ?? null,
+    summary: SUMMARY[id], includes: item.includes, delivery: item.delivery ?? null, terms: terms(id, line, item),
+  };
 }
 
 const num = (a: Answers, id: string) => (typeof a[id] === 'number' ? (a[id] as number) : 0);
@@ -524,6 +564,11 @@ const definition: DiagnosticDefinition = {
         'Agrega la llave "tecnologia": 2 a 3 párrafos con la evaluación técnica: la arquitectura de HECHOS.tecnologia, el orden en que se conectan los sistemas del cliente, qué falta validar y el costo mensual del modelo si está en HECHOS. No recomiendes herramientas que no estén en HECHOS.',
       ].join('\n'),
     },
+  ],
+  contact: { email: 'contacto@3dev.mx', phone: '222 357 6770', web: '3dev.mx', booking: 'cal.com/marcohj/30min' },
+  catalog: [
+    { title: 'Sitios web', offers: ['web-esencial', 'web-completa', 'tienda-en-linea'].map(offer) },
+    { title: 'Asistentes de IA', note: 'También sobre el sitio que ya tengas, o por enlace.', offers: ['asistente-web', 'asistente-whatsapp', 'agente'].map(offer) },
   ],
   draftRules: [
     'No te compares con agencias ni competidores.',
