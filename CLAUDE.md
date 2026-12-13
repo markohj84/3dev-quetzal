@@ -484,6 +484,16 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   modelo más grande escribe mejor, no calcula. Cada modelo de un nivel necesita
   precio en `app/admin/pricing.ts` (lo revisa la autoprueba). La revisión
   espera la redacción: `maxDuration = 300` en esa página.
+- **Formulario:** asistente paso a paso (`app/diagnostico/form.tsx`): una
+  pregunta por pantalla, avance automático al tocar, datos de contacto al
+  final. Cada pregunta dice dónde va con `step`: `main` (su pantalla),
+  `optional` (una pantalla que se puede omitir) o `call` (no sale en el
+  formulario; se pregunta en la llamada, nunca obligatoria). Las numéricas
+  pueden traer `presets` (rangos para tocar; guardan un valor del rango, y
+  el cálculo lo dice en sus supuestos). Todas las respuestas viven en un solo
+  `<form>`: las pantallas ocultas siguen enviándose. Se envía con
+  `startTransition`, no con la prop `action`, para no borrar el formulario si
+  el servidor devuelve un error.
 - Límite: 5 envíos por hora por IP, y un campo trampa para bots.
 - **Tecnología** (`stack` en la definición): reglas que eligen, capa por capa,
   con qué se construiría la recomendación (canal, modelo de IA, conocimiento,
