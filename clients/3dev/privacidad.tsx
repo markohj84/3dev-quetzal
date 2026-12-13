@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 // Basado en la LFPDPPP (México); falta validarlo con asesor legal. Al cambiar
 // el texto, cambia también esta fecha: la sección 8 promete publicarla.
-const ACTUALIZADO = '21 de octubre de 2026';
+const ACTUALIZADO = '11 de diciembre de 2026';
 const CONTACTO = 'contacto@3dev.mx';
 
 export default function PrivacidadPage() {
@@ -43,6 +43,11 @@ export default function PrivacidadPage() {
             mensajes y un identificador técnico de la sesión.
           </li>
           <li>
+            <strong>Si llenas el diagnóstico de IA:</strong> tu nombre, el nombre y giro
+            de tu negocio, tu correo o WhatsApp y tus respuestas sobre cómo opera tu
+            negocio.
+          </li>
+          <li>
             <strong>Datos que decidas compartir</strong> durante la conversación, como
             tu nombre, correo electrónico, empresa o detalles de tu proyecto.
           </li>
@@ -59,6 +64,10 @@ export default function PrivacidadPage() {
           <li>
             Si nos dejas tu teléfono y no agendas, enviarte un solo mensaje por WhatsApp al
             día siguiente para ofrecerte la llamada.
+          </li>
+          <li>
+            Preparar tu diagnóstico de IA: calificar tus respuestas, redactar un borrador
+            con inteligencia artificial que revisa una persona del equipo y enviártelo.
           </li>
           <li>Mantener el contexto de la conversación para no repetirte preguntas.</li>
           <li>
@@ -85,7 +94,7 @@ export default function PrivacidadPage() {
         </p>
         <ul>
           <li><strong>Meta (WhatsApp Business Platform)</strong>: envío y recepción de mensajes de WhatsApp.</li>
-          <li><strong>Anthropic</strong>: generación de las respuestas del asistente.</li>
+          <li><strong>Anthropic</strong>: generación de las respuestas del asistente y del borrador del diagnóstico.</li>
           <li><strong>Vercel</strong>: alojamiento del sitio y del servicio.</li>
           <li><strong>Upstash</strong>: almacenamiento temporal de la conversación en curso.</li>
           <li><strong>Supabase</strong>: base de datos donde se guardan las conversaciones y los datos de contacto que compartes.</li>
@@ -101,7 +110,7 @@ export default function PrivacidadPage() {
         <h2 style={styles.h2}>6. Cuánto tiempo los conservamos</h2>
         <p>
           Conservamos las conversaciones durante 12 meses o mientras sea necesario para darte seguimiento. Después las
-          eliminamos o anonimizamos.
+          eliminamos o anonimizamos. Las respuestas del diagnóstico de IA también se conservan 12 meses.
         </p>
         <p>
           Si nos escribes por WhatsApp, el asistente recuerda tu nombre, lo que te interesó y tus conversaciones de los

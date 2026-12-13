@@ -1,0 +1,218 @@
+import assert from 'node:assert';
+import { z } from 'zod';
+import type { Answers, DiagnosticDefinition, DiagnosticResult, DraftLevel } from './score.ts';
+
+/**
+ * The model writes the words of the report, never its numbers: scores, ROI and
+ * the recommendation are already decided by score.ts. Its draft goes to a
+ * person who edits and approves it; nothing here reaches the prospect.
+ */
+
+export const Draft = z.object({
+  resumen: z.string().min(1).max(500),
+  evidencia: z.record(z.string(), z.string().max(600)),
+  // Room for the deeper levels; the express rules keep it short by instruction.
+  oportunidad: z.string().min(1).max(3000),
+  riesgos: z.string().max(1500),
+  siguientePaso: z.string().min(1).max(600),
+  /** Only the deeper levels ask for it. */
+  tecnologia: z.string().max(3000).optional(),
+});
+export type Draft = z.infer<typeof Draft>;
+
+export interface DraftCheck {
+  draft: Draft;
+  /** Figures in the text that appear nowhere in the facts: the reviewer checks each before sending. */
+  unverifiedNumbers: string[];
+  /** Which level and model wrote it, for the review and the cost. */
+  level?: string;
+  model?: string;
+}
+
+interface Contact {
+  nombre: string;
+  negocio: string;
+  giro?: string;
+}
+
+export function draftFacts(def: DiagnosticDefinition, answers: Answers, result: DiagnosticResult, contact: Contact, notes?: string | null) {
+  const labelled = def.questions
+    .filter((q) => answers[q.id] !== undefined)
+    .map((q) => {
+      const a = answers[q.id]!;
+      const shown =
+        q.kind === 'choice'
+          ? q.options.find((o) => o.value === a)?.label
+          : q.kind === 'multi'
+            ? (a as string[]).map((v) => q.options.find((o) => o.value === v)?.label ?? v).join(', ')
+            : q.kind === 'number' && q.unit
+              ? `${a} ${q.unit}`
+              : String(a);
+      return { pregunta: q.label, respuesta: shown };
+    });
+  const top = result.opportunities.find((o) => o.id === result.recommended);
+  return {
+    negocio: contact.negocio,
+    giro: contact.giro ?? null,
+    respuestas: labelled,
+    dimensiones: result.dimensions.map((d) => ({ id: d.id, nombre: d.label, calificacion: d.score, semaforo: d.light })),
+    recomendacion: top
+      ? {
+          titulo: top.title,
+          oferta: top.offer.name,
+          implementacion: top.offer.setup,
+          mensualidad: top.offer.monthly,
+          horasAhorradasAlMes: top.roi.hoursPerMonth,
+          ventasRecuperadasAlMes: top.roi.salesPerMonth,
+          ahorroMensual: top.roi.monthlySavings,
+          mesesParaRecuperar: top.roi.monthsToRecover,
+          supuestos: top.roi.assumptions,
+        }
+      : null,
+    tecnologia: (result.stack ?? []).map((s) => ({ capa: s.layer, eleccion: s.choice, porQue: s.why, estado: s.status, costoMensualUsd: s.monthlyUsd ?? null })),
+    otrasOportunidades: result.opportunities.filter((o) => o.id !== result.recommended).slice(0, 2).map((o) => o.title),
+    // What the reviewer learned in the interview: facts too, so its figures pass the check.
+    notasDeLaSesion: notes?.trim() || null,
+  };
+}
+
+export function draftPrompt(def: DiagnosticDefinition, facts: ReturnType<typeof draftFacts>, level?: DraftLevel): { system: string; user: string } {
+  const system = [
+    'Redactas el borrador de un diagnóstico de negocio que una persona revisará antes de enviarlo.',
+    'Escribe en español de México, claro y directo, en segunda persona (tú) dirigida al dueño del negocio.',
+    'Usa SOLO los hechos del bloque HECHOS. No agregues cifras, porcentajes, plazos, nombres ni resultados que no estén ahí.',
+    'Si citas un número, cópialo tal cual de HECHOS. Si un dato falta, no lo supongas.',
+    'No cambies la recomendación ni las calificaciones: ya están decididas.',
+    def.draftRules,
+    level?.instructions ?? '',
+    'Responde solo con un objeto JSON, sin texto antes ni después, con estas llaves:',
+    '{"resumen": "una frase con el hallazgo principal", "evidencia": {"<id de dimensión>": "una línea con la evidencia de esa calificación"}, "oportunidad": "2 a 4 frases: qué se recomienda, por qué y qué pasa si no se hace", "riesgos": "qué nunca hará la IA y cuándo pasa a una persona", "siguientePaso": "una frase con el siguiente paso"}',
+    'En "evidencia" incluye solo dimensiones con calificación.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return { system, user: `HECHOS:\n${JSON.stringify(facts, null, 2)}` };
+}
+
+/** Numbers as written in Spanish text: 1,200 · 3.8 · 30% · $5,900. */
+function numbersIn(text: string): string[] {
+  return (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
+}
+
+export function checkDraft(raw: string, facts: unknown): DraftCheck | null {
+  const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  const result = Draft.safeParse(parsed);
+  if (!result.success) return null;
+  const known = new Set(numbersIn(JSON.stringify(facts)));
+  const text = [result.data.resumen, ...Object.values(result.data.evidencia), result.data.oportunidad, result.data.riesgos, result.data.siguientePaso, result.data.tecnologia ?? ''].join(' ');
+  const unverifiedNumbers = [...new Set(numbersIn(text).filter((n) => !known.has(n)))];
+  return { draft: result.data, unverifiedNumbers };
+}
+
+/** The subset of the SDK this needs, so the self-test runs without a key. */
+export interface DraftModel {
+  messages: {
+    create(params: {
+      model: string;
+      max_tokens: number;
+      system: string;
+      messages: { role: 'user'; content: string }[];
+      output_config?: { effort: 'low' | 'medium' | 'high' };
+    }): Promise<{
+      content: { type: string; text?: string }[];
+      usage?: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+    }>;
+  };
+}
+
+export async function writeDraft(
+  client: DraftModel,
+  model: { model: string; effort: 'low' | 'medium' | 'high' | null; maxTokens?: number },
+  def: DiagnosticDefinition,
+  facts: ReturnType<typeof draftFacts>,
+  level?: DraftLevel,
+): Promise<DraftCheck & { usage?: { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; calls: number } }> {
+  const { system, user } = draftPrompt(def, facts, level);
+  const response = await client.messages.create({
+    model: model.model,
+    max_tokens: model.maxTokens ?? 4096,
+    system,
+    messages: [{ role: 'user', content: user }],
+    ...(model.effort ? { output_config: { effort: model.effort } } : {}),
+  });
+  const text = response.content.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('');
+  const checked = checkDraft(text, facts);
+  if (!checked) throw new Error('diagnostic draft: the model did not return the expected JSON');
+  const u = response.usage;
+  return {
+    ...checked,
+    level: level?.id,
+    model: model.model,
+    usage: u
+      ? { model: model.model, input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, calls: 1 }
+      : undefined,
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const facts = { recomendacion: { ahorroMensual: 1600, mesesParaRecuperar: 3.8, implementacion: 5900 }, respuestas: [{ pregunta: 'Mensajes al día', respuesta: '40' }] };
+  const good = JSON.stringify({
+    resumen: 'Recibes 40 mensajes al día y contestas tarde.',
+    evidencia: { atencion: 'Tardas horas en responder.' },
+    oportunidad: 'Un asistente de $5,900 ahorraría $1,600 al mes y se recupera en 3.8 meses.',
+    riesgos: 'Nunca da precios que no estén escritos.',
+    siguientePaso: 'Agenda la demo.',
+  });
+
+  // Text around the JSON is tolerated; the numbers all trace back to the facts.
+  const ok = checkDraft(`Aquí va:\n${good}\n`, facts);
+  assert.ok(ok);
+  assert.deepEqual(ok.unverifiedNumbers, []);
+
+  // A number the facts never gave is flagged, not silently kept.
+  const invented = checkDraft(good.replace('3.8 meses', '2 semanas con 95% de éxito'), facts);
+  assert.deepEqual(invented?.unverifiedNumbers, ['2', '95']);
+
+  // Wrong shape or no JSON at all: no draft, the reviewer writes it.
+  assert.equal(checkDraft('no sé', facts), null);
+  assert.equal(checkDraft('{"resumen": ""}', facts), null);
+
+  // The model call: system rules in, effort passed through, JSON parsed.
+  let seen: Parameters<DraftModel['messages']['create']>[0] | undefined;
+  const fake: DraftModel = {
+    messages: {
+      async create(params) {
+        seen = params;
+        return { content: [{ type: 'text', text: good }], usage: { input_tokens: 900, output_tokens: 300 } };
+      },
+    },
+  };
+  const def = { draftRules: 'No prometas resultados.' } as DiagnosticDefinition;
+  const drafted = await writeDraft(fake, { model: 'm', effort: 'low' }, def, facts as ReturnType<typeof draftFacts>);
+  assert.equal(drafted.draft.siguientePaso, 'Agenda la demo.');
+  assert.deepEqual(seen?.output_config, { effort: 'low' });
+  assert.deepEqual(drafted.usage, { model: 'm', input: 900, output: 300, cacheRead: 0, cacheWrite: 0, calls: 1 });
+  assert.match(seen!.system, /No prometas resultados/);
+  assert.match(seen!.messages[0].content, /HECHOS/);
+  assert.equal(seen!.max_tokens, 4096);
+
+  // A deeper level: its own model, budget and rules; the interview notes count as facts.
+  const deep = { id: 'operacion', label: 'Operación', instructions: 'Profundiza en cada área.' };
+  const withNotes = { ...facts, notasDeLaSesion: 'Pierden 12 citas a la semana.' } as unknown as ReturnType<typeof draftFacts>;
+  const deepDraft = await writeDraft(fake, { model: 'grande', effort: 'high', maxTokens: 12000 }, def, withNotes, deep);
+  assert.equal(seen!.model, 'grande');
+  assert.equal(seen!.max_tokens, 12000);
+  assert.match(seen!.system, /Profundiza en cada área/);
+  assert.match(seen!.messages[0].content, /Pierden 12 citas/);
+  assert.equal(deepDraft.level, 'operacion');
+  assert.equal(deepDraft.model, 'grande');
+  assert.deepEqual(checkDraft(good.replace('40 mensajes', '12 citas'), withNotes)?.unverifiedNumbers, []);
+
+  console.log('diagnostic/draft.ts self-check passed');
+}

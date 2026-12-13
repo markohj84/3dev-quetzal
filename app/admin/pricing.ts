@@ -5,8 +5,11 @@ import assert from 'node:assert';
  * Haiku 5.5's rate assumes prompts under 100K tokens (above it: $0.50/$2.50): a client with a
  * corpus that large would be under-reported 5x.
  */
+// Sonnet and Opus 5.5 (deeper diagnostics): no prompt-length tier. Checked 2026-12-11 on platform.claude.com/docs/en/about-claude/pricing.
 const PRICES: Record<string, { input: number; output: number }> = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-opus-5-5': { input: 4, output: 20 },
   'claude-haiku-4-5': { input: 1, output: 5 },
   'claude-haiku-4-5-20251001': { input: 1, output: 5 },
 };
@@ -53,6 +56,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   assert.equal(costUsd('claude-haiku-5-5', one), 0.1);
   assert.equal(costUsd('claude-haiku-5-5', { ...one, input: 0, output: 1_000_000 }), 0.5);
   assert.equal(costUsd('claude-haiku-4-5-20251001', one), 1);
+  assert.equal(costUsd('claude-opus-5-5', one), 4);
+  assert.equal(costUsd('claude-sonnet-5-5', { ...one, input: 0, output: 1_000_000 }), 10);
   assert.ok(Math.abs(costUsd('claude-haiku-5-5', { ...one, input: 0, cacheRead: 1_000_000 })! - 0.01) < 1e-9, 'caché leída a 0.1x');
   assert.ok(Math.abs(costUsd('claude-haiku-5-5', { ...one, input: 0, cacheWrite: 1_000_000 })! - 0.125) < 1e-9, 'caché escrita a 1.25x');
   assert.equal(costUsd('modelo-desconocido', one), null, 'sin precio no se inventa uno');

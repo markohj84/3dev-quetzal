@@ -348,7 +348,7 @@ cuesta una línea de log, nunca la respuesta ni el aviso. Pruebas contra la base
 Cuando alguien pide que se borren sus datos (el aviso de privacidad lo
 promete): `node --env-file=.env.local scripts/forget-contact.mjs <clientId>
 <contactId>` cuenta lo que hay de esa persona en ese cliente y, con `--borrar`,
-lo borra: contacto, mensajes, leads, uso, marcas de seguimiento y la sesión.
+lo borra: contacto, mensajes, leads, uso, marcas de seguimiento, diagnósticos y la sesión.
 No alcanza su cita en Cal.com, los correos de aviso ya enviados ni lo que un
 flujo de n8n haya copiado. Prueba: `scripts/check-forget.mjs`.
 
@@ -436,6 +436,71 @@ distintas que escribieron en un mes calendario (hora de México; solo
 cuenta. Nunca corta el servicio: pasado el plan el asistente sigue contestando
 y el excedente se cobra a mano. Fuera de la v1: citas (viven en
 Cal.com con la llave de cada cliente) y detalle por cliente.
+
+## Diagnóstico 3dev
+
+Nombre descriptivo a propósito (`name` en la definición): sin una marca nueva
+junto a 3dev y Quetzal. Niveles: Express, Operación y Hoja de ruta.
+
+`/diagnostico` en el dominio de un cliente que tenga `clients/<id>/diagnostic.ts`
+(hoy solo 3dev; sin ese archivo, 404). Es un formulario público: el prospecto
+contesta unas 25 preguntas y deja nombre, negocio y correo o WhatsApp. Lo
+revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
+
+- **Las cifras no las pone el modelo.** `core/diagnostic/score.ts` valida las
+  respuestas contra la definición, califica 6 dimensiones (1 = problema, 5 =
+  bajo control; semáforo rojo < 2.5 ≤ amarillo < 3.5 ≤ verde), ordena las
+  oportunidades por `impacto × factibilidad − riesgo` y calcula el ahorro y
+  los meses para recuperar. Una sola recomendación: la primera del orden.
+- **El modelo solo redacta** (`core/diagnostic/draft.ts`): recibe los hechos en
+  JSON y devuelve resumen, evidencia por dimensión, oportunidad, riesgos y
+  siguiente paso. Cada número del texto que no aparezca en los hechos queda en
+  `unverifiedNumbers` y la revisión lo marca. Corre con `after()`, después de
+  contestarle al prospecto; si falla, queda `draft_error` y la revisión deja
+  reintentar o escribir a mano. Su costo se registra en `usage` como
+  `diagnostico-<id>`.
+- **La definición del cliente** (`clients/3dev/diagnostic.ts`): preguntas,
+  rúbrica, oportunidades y supuestos de ahorro, que se imprimen en la ficha.
+  Los precios salen de `offer.lock.json` por id; no se escriben ahí. La
+  autoprueba de `app/diagnostico/definition.ts` revisa cada definición.
+- **Guardado** en `diagnostics` (Supabase, migración `20261212000000`): lo
+  escribe el servidor con `service_role`; RLS deja leer y actualizar solo a
+  `platform_admins`, y solo las columnas `final`, `status` y `reviewed_at`.
+  Se purga a los 12 meses con lo demás. No entra a `leads`, para que el cron de
+  seguimiento no le escriba al prospecto mientras se revisa.
+- **Aviso:** al llegar uno sale por los canales de `notify` del cliente como
+  lead, con el enlace a la revisión.
+- **Revisión** (`/admin/diagnosticos/<id>`): semáforo, recomendación con sus
+  supuestos, respuestas y el texto editable; lo editado se guarda en `final`
+  campo por campo y gana sobre el borrador. `/admin/ficha/<id>` es la hoja
+  carta que se imprime a PDF y se envía.
+- **Niveles** (`levels` en la definición; migración `20261212000001`): el
+  formulario siempre produce el primero (Express, con el modelo del chat). Si
+  el prospecto contrata algo más profundo, en la revisión se elige otro nivel
+  —en 3dev, Operación con Sonnet 5.5 y Hoja de ruta con Opus 5.5— y se agregan
+  las notas de la entrevista; se vuelve a redactar con el modelo, el esfuerzo y
+  las instrucciones de ese nivel. Las notas entran como hechos (sus cifras
+  pasan el chequeo). Las cifras y la recomendación no cambian de nivel: un
+  modelo más grande escribe mejor, no calcula. Cada modelo de un nivel necesita
+  precio en `app/admin/pricing.ts` (lo revisa la autoprueba). La revisión
+  espera la redacción: `maxDuration = 300` en esa página.
+- Límite: 5 envíos por hora por IP, y un campo trampa para bots.
+- **Tecnología** (`stack` en la definición): reglas que eligen, capa por capa,
+  con qué se construiría la recomendación (canal, modelo de IA, conocimiento,
+  agenda, automatización, integraciones, privacidad). Solo recomiendan lo que
+  el cliente de la plataforma sabe construir; lo que depende de un sistema del
+  prospecto queda "por validar". El costo mensual del modelo sale de
+  `app/admin/pricing.ts` (se presta a la regla como `StackContext`, porque
+  `core/` no lee precios) y de supuestos de tokens por conversación que viven
+  en la definición: reemplazarlos por el costo real por persona de `/admin`
+  cuando haya datos. Se guarda en `result.stack` al enviar el formulario; los
+  diagnósticos anteriores no lo traen. Los niveles profundos piden además una
+  evaluación técnica redactada (`tecnologia`) con el mismo chequeo de cifras.
+- **Borrado:** `scripts/forget-contact.mjs` también alcanza los diagnósticos.
+  No tienen `contact_id`: los encuentra por el teléfono o correo que dejó la
+  persona (los suyos de WhatsApp o los que escribió en el chat), y además
+  acepta el correo o `diagnostico-<id>` (el del aviso) para quien solo llenó
+  el formulario. Borra también el costo de su borrador en `usage`.
 
 ## Hoja de ruta (visión del modelo de negocio, no estado actual)
 
