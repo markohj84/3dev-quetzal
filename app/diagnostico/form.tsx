@@ -105,7 +105,8 @@ export function DiagnosticForm({ title, intro, name, questions }: { title: strin
         <div className="dg-done-mark" aria-hidden="true"><Check /></div>
         <p className="dg-eyebrow">listo</p>
         <h2>Recibimos tus respuestas.</h2>
-        <p>Una persona del equipo revisa tu diagnóstico y te lo envía, normalmente en un día hábil. Si dejaste tu WhatsApp, te escribimos por ahí.</p>
+        <p>Una persona del equipo revisa tu diagnóstico y te lo envía en PDF, normalmente en un día hábil: cómo está tu negocio hoy, qué te recomendamos y cuánto cuesta. Si dejaste tu WhatsApp, te lo mandamos por ahí.</p>
+        <p>No tiene costo ni te compromete a contratar.</p>
       </section>
     );
   }

@@ -472,8 +472,17 @@ revisa quien opera en `/admin/diagnosticos`, nunca el dueño del cliente.
   lead, con el enlace a la revisión.
 - **Revisión** (`/admin/diagnosticos/<id>`): semáforo, recomendación con sus
   supuestos, respuestas y el texto editable; lo editado se guarda en `final`
-  campo por campo y gana sobre el borrador. `/admin/ficha/<id>` es la hoja
-  carta que se imprime a PDF y se envía.
+  campo por campo y gana sobre el borrador. `/admin/ficha/<id>` son las hojas
+  carta que se imprimen a un PDF y se envían, una idea por hoja: la 1 es el
+  diagnóstico (semáforo y un cierre con la recomendación, su precio y el
+  siguiente paso, para quien solo lee esa hoja), la 2 la cotización (precio,
+  qué incluye, ahorro, con qué se hace, condiciones y cuidados) y la 3, que se
+  puede quitar al imprimir, todos los servicios con su precio (`catalog` en la
+  definición) y los supuestos del ahorro. Alcance y condiciones salen de
+  `offer.lock.json` como el precio; las frases cortas para el cliente
+  (`summary`, condiciones) se escriben en la definición. El contacto sale de
+  `contact`. El Express es gratis para el prospecto y la ficha lo dice; los
+  niveles profundos no.
 - **Niveles** (`levels` en la definición; migración `20261212000001`): el
   formulario siempre produce el primero (Express, con el modelo del chat). Si
   el prospecto contrata algo más profundo, en la revisión se elige otro nivel
