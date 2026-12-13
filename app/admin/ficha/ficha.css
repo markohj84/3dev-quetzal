@@ -47,18 +47,19 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 /* Hoja 1 */
 /* Portada en papel: el verde profundo se guarda para lo único que importa en la hoja */
 .fx-cover { padding: 0 0 22px; border-bottom: 1.5px solid var(--deep); color: var(--deep); }
-.fx-cover-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 48px; color: var(--soft); font-size: 11.5px; }
+.fx-cover-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 36px; color: var(--soft); font-size: 11.5px; }
 .fx-mark { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; color: var(--deep); }
 .fx-mark::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 2px; background: var(--jade); vertical-align: 1px; }
 .fx-cover h1 { font-size: 44px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; max-width: 20ch; }
 .fx-who { margin-top: 12px; color: var(--muted); font-size: 14px; }
 
-.fx-lead { font-size: 18px; line-height: 1.45; letter-spacing: -0.01em; max-width: 60ch; text-wrap: pretty; }
+.fx-lead { font-size: 17px; line-height: 1.45; letter-spacing: -0.01em; max-width: 60ch; text-wrap: pretty; }
 
 .fx-block > h2 { margin-bottom: 6px; }
-.fx-dims li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.fx-dims li:last-child { border-bottom: 0; }
-.fx-dim-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+/* Dos columnas: con textos reales de 2-3 renglones, seis áreas en una sola columna empujaban el cierre a otra hoja */
+.fx-dims { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+.fx-dims li { padding: 12px 0; border-top: 1px solid var(--line); }
+.fx-dim-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
 .fx-dim-head b { font-size: 14.5px; font-weight: 600; }
 .fx-verdict { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .fx-verdict.l-rojo { color: var(--rojo-ink); }
@@ -69,7 +70,7 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
 .fx-meter.l-rojo i.on { background: var(--rojo); }
 .fx-meter.l-amarillo i.on { background: var(--amarillo); }
 .fx-meter.l-verde i.on { background: var(--verde); }
-.fx-dims p { margin-top: 3px; max-width: 64ch; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.fx-dims p { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
 /* Cierre de la hoja 1: si solo lee esta hoja, ya sabe qué sigue */
 .fx-close { display: grid; grid-template-columns: 1fr 1.5fr; overflow: hidden; border: 1px solid var(--deep); border-radius: 8px; }
@@ -166,6 +167,7 @@ html:has(.fx), body:has(.fx) { margin: 0; background: #dde4df; }
   .fx-sheet { min-height: 0; padding: 20px 16px; gap: 24px; }
   .fx-cover h1 { font-size: 32px; }
   .fx-cover-top { margin-bottom: 28px; }
+  .fx-dims { grid-template-columns: 1fr; }
   .fx-dim-head { flex-direction: column; gap: 4px; }
   .fx-close, .fx-offer, .fx-cols, .fx-stack { grid-template-columns: 1fr; }
   .fx-price { text-align: left; }
